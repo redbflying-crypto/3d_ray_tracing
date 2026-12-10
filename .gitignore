@@ -13,3 +13,7 @@ build/
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Python virtual environment and notebook checkpoints
+.venv/
+.ipynb_checkpoints/

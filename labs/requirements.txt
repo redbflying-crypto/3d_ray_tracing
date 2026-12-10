@@ -1,0 +1,6 @@
+# Python labs: the scripts need only NumPy and Pillow.
+numpy>=2.0
+pillow>=10.0
+# Step-by-step notebooks in labs/notebooks/
+jupyterlab>=4.0
+ipykernel>=6.0

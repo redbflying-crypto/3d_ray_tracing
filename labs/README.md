@@ -13,6 +13,21 @@ python labs/run_all.py 3 5      # only labs 3 and 5
 python labs/lab5_bvh.py         # one lab, full narration
 ```
 
+### Step by step in Jupyter
+
+[`notebooks/`](notebooks/) has one notebook per lab: the same code, split into one section per
+experiment, each with a "predict first" prompt before the cell that runs it. Images appear
+inline. Set up a virtual environment once, from the repository root:
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -r labs\requirements.txt
+.venv\Scripts\jupyter lab labs\notebooks
+```
+
+In VS Code, open a notebook and pick the `.venv` interpreter as its kernel. After editing a lab
+script, regenerate its notebook with `python labs/make_notebooks.py`.
+
 - Images are written to `labs/out/`.
 - Checks that quote a lesson ("lesson 3 §3.7 says…") refer to the **first edition**, kept in
   `review/original-deepseek/`. The current lessons carry the corrections, so those checks now
