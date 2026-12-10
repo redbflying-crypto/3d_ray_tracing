@@ -1,0 +1,17 @@
+<section id="rendering-eq" class="dark">
+<div class="head">
+<p class="eyebrow">Part 2 · Physics</p>
+<h2>One equation describes all the light</h2>
+</div>
+<p class="eq" style="font-size:44px; text-align:center;">L<span class="hl">o</span>(x, ω<span class="hl">o</span>) = L<span class="hl">e</span>(x, ω<span class="hl">o</span>) + ∫<span class="hl">Ω</span> f<span class="hl">r</span>(x, ω<span class="hl">i</span>, ω<span class="hl">o</span>) · L<span class="hl">i</span>(x, ω<span class="hl">i</span>) · cos θ<span class="hl">i</span> dω<span class="hl">i</span></p>
+<table>
+<tr><th style="width:22%">Term</th><th style="width:38%">Meaning</th><th style="width:40%">In a game</th></tr>
+<tr><td>Lo</td><td>Radiance leaving x toward the eye</td><td>The pixel colour (before display encoding)</td></tr>
+<tr><td>Le</td><td>Light the surface emits itself</td><td>Lamps, screens, lava, the sky</td></tr>
+<tr><td>fr — the BRDF</td><td>How the material redirects light</td><td>Matte ρ/π, mirror, glass, car paint</td></tr>
+<tr><td>Li</td><td>Light arriving from direction ωi</td><td>Lo of some other point: the recursion</td></tr>
+<tr><td>cos θi</td><td>Lambert’s law: slanted light spreads out</td><td>Why sunset light is weak on the ground</td></tr>
+</table>
+<p class="small">Kajiya, 1986. Energy conservation: ∫ fr cos θ dω ≤ 1 — a surface can’t reflect more than it receives (albedo ≤ 1).</p>
+<aside>24:00–28:00. This is the heart of the lecture. Read it aloud as a sentence: “light leaving a point equals light it emits plus all the light arriving from every direction, weighted by the material and by the cosine.” Point out the recursion: the incoming light Li at x is the outgoing light Lo of whatever the ray from x hits. That recursion is why a path tracer follows bounces. There is no closed-form solution for real scenes; next slide shows how we estimate it with random sampling.</aside>
+</section>

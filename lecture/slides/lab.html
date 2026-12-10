@@ -1,0 +1,28 @@
+<section id="lab">
+<div class="head">
+<p class="eyebrow">Part 5 · This week</p>
+<h2>Lab: predict, measure, explain</h2>
+</div>
+<div class="two-wide" style="grid-template-columns: 1fr 600px;">
+<div class="col" style="gap:24px;">
+<pre class="code">pip install numpy pillow
+python labs/run_all.py        # 6 labs, ~2 min, 44 checks
+python labs/lab5_bvh.py       # one lab, full narration</pre>
+<table>
+<tr><th style="width:22%">Lab</th><th style="width:78%">Before you run it, predict…</th></tr>
+<tr><td>2 · Rays</td><td>How far away can a small sphere be before float32 breaks it?</td></tr>
+<tr><td>3 · Monte Carlo</td><td>How many samples to halve the noise? What does a 16-bounce cap cost?</td></tr>
+<tr><td>4 · Materials</td><td>Where does total internal reflection happen? How much energy does fuzzy metal lose?</td></tr>
+<tr><td>5 · BVH</td><td>Boxes tested per ray for median split vs SAH?</td></tr>
+</table>
+</div>
+<div class="card">
+<p class="tag">Hand in</p>
+<p><b>40%</b> one page per lab: prediction → measurement → explanation</p>
+<p><b>40%</b> port three findings to the CUDA steps, with images or GPU timings</p>
+<p><b>20%</b> three course statements you corrected, with evidence</p>
+<p class="small">No GPU needed for the Python half. Handout: labs/README.md.</p>
+</div>
+</div>
+<aside>69:00–71:00. The method matters more than the answers: write down a prediction before running anything, then explain the gap. Students with an RTX card do the CUDA ports; others can pair up or use the lab machines. Suggested first exercise for game-minded students: Lab 4, make the glass rim correct by using the transmitted angle inside Schlick, and compare images before and after.</aside>
+</section>

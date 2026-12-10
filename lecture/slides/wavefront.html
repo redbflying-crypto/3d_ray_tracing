@@ -1,0 +1,22 @@
+<section id="wavefront" class="dark">
+<div class="head">
+<p class="eyebrow">Part 3 · Python implementation</p>
+<h2>NumPy thinks like a GPU: one operation, every ray</h2>
+</div>
+<div class="two">
+<div class="card rise" style="--i:0">
+<p class="tag">Megakernel (the CUDA course)</p>
+<p>One thread follows one path through all its bounces. A warp of 32 threads waits for its <b>longest</b> path; short paths leave lanes idle.</p>
+<p class="big">30–39%</p>
+<p class="big-label">of lanes doing useful work, in Lab 1.3’s divergence model</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Wavefront (our Python)</p>
+<p>Each bounce intersects <b>all live rays at once</b>, then compacts the survivors. Every array operation is like a kernel launch over a ray queue.</p>
+<p class="big">100%</p>
+<p class="big-label">lane use in the same model; the cost moves to memory traffic for the queues</p>
+</div>
+</div>
+<p class="lede">So the Python labs are not a toy detour: their structure is the one NVIDIA researchers proposed for GPUs (Laine et al., 2013), and the one hardware reordering (SER) approximates today.</p>
+<aside>35:00–38:00. Transition into code. Students who think “Python is slow, so this is a toy” should hear this: the vectorised NumPy path tracer has exactly the wavefront architecture. Python loops would be 100× slower; NumPy arrays of rays make every step a bulk operation, just as a GPU kernel runs one program over thousands of rays. The model numbers come from lab1_gpu_model.py: with random path lengths, a megakernel warp uses 30–39% of its lanes. Real GPUs have caches and schedulers that change the exact numbers, so present this as a model, not a benchmark.</aside>
+</section>

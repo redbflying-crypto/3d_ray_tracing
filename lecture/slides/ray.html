@@ -1,0 +1,22 @@
+<section id="ray">
+<div class="head">
+<p class="eyebrow">Part 2 · Maths</p>
+<h2>Everything is “solve for t”</h2>
+</div>
+<div class="two-wide">
+<div class="col" style="gap:32px;">
+<p class="eq">P(t) = O + t·D,&#160;&#160; t ≥ 0</p>
+<p>A ray is an origin <b>O</b>, a direction <b>D</b> and a parameter <b>t</b>. Every question — “where is the hit?”, “is the light blocked?” — becomes: find the smallest t in an interval [<i>t</i>min, <i>t</i>max].</p>
+<p>Camera: one ray per pixel through a viewport 2 units high and <span class="hl">2·W/H</span> units wide. Get the aspect wrong and every sphere is stretched (the course’s first edition squashed them to 0.885).</p>
+</div>
+<div class="card">
+<p class="tag">Same maths in game design</p>
+<ul>
+<li>Hitscan weapons: one ray per shot</li>
+<li>Mouse picking: a ray through the cursor pixel</li>
+<li>AI line of sight: <i>t</i>max = distance to the player</li>
+</ul>
+</div>
+</div>
+<aside>8:00–11:00. Write P(t) = O + tD on the board. Point out that ray casting is already everywhere in game code: a hitscan shot is one ray, picking a unit with the mouse is one ray from the camera through the cursor pixel, an AI “can I see the player?” check is one ray with t_max = distance to the player. Mention the aspect-ratio bug: lab 2.1 measures it, a nice example of a bug you only catch by measuring.</aside>
+</section>

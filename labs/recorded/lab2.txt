@@ -1,0 +1,47 @@
+
+==============================================================================
+2.1  Is the hero sphere round on screen?
+==============================================================================
+  hero width/height on screen, course camera (4x2 viewport): 0.885
+  hero width/height on screen, viewport 2*(16/9) x 2       : 1.000
+  [PASS] course camera squashes spheres horizontally by 16/9 / 2 = 0.889
+  [PASS] matching the viewport to the image aspect makes it round
+  The first edition's 4x2 viewport is a 2:1 frustum on a 16:9 image (steps 02,
+  03, rtcore_hello.cu; fixed in this edition). Step 04 always used `aspect`.
+  -> wrote labs\out\lab2_normals_course_camera.png
+  -> wrote labs\out\lab2_normals_fixed_camera.png
+
+==============================================================================
+2.2  float32 cancellation: a 0.2-radius sphere at growing distance
+==============================================================================
+  distance | half-b: median ||p-c|-r| | stable: median ||p-c|-r|
+        10 |                1.39e-05 |                2.63e-07
+       100 |                1.23e-03 |                2.12e-06
+      1000 |                7.39e-02 |                2.50e-05
+     10000 |                8.83e-02 |                1.91e-04
+  [PASS] at 10,000 units the course's formula is >100x less accurate than the stable one
+  [PASS] at 10,000 units the course's hit points are off by >20% of the radius
+  Why: b^2 and ac are both ~dist^2 and nearly equal, so b^2 - ac loses
+  ~log2(dist^2/r^2) bits (at 10,000 units it rounds to exactly 0, i.e. every
+  ray "grazes" the sphere and t lands near its centre plane); then
+  -b - sqrt(disc) subtracts two numbers of size ~dist.
+  Game worlds are kilometres wide — this is a real bug class (z-fighting,
+  sparkling silhouettes), and the reason engines rebase coordinates near the
+  camera.
+
+==============================================================================
+2.3  Self-intersection on the r = 1000 ground sphere (float32)
+==============================================================================
+  |p - C| - R of float32 hit points: median 3.61e-07, max 1.58e-05
+  t_min   | fraction of bounce rays that re-hit their own ground point
+    0e+00 | 19.65%
+    1e-04 | 4.06%
+    1e-03 | 0.36%
+    1e-02 | 0.00%
+  [PASS] t_min = 0 makes many bounce rays hit their own surface (acne)
+  [PASS] the course's t_min = 0.001 suppresses most, not necessarily all
+  Note the scale: float32 hit points on the ground sit up to ~1e-5 off the
+  surface, because |oc|^2 ~ 1e6 has an ulp of 0.0625 in float32. A fixed epsilon is
+  scene-scale dependent; production renderers offset the ORIGIN along the
+  normal by an amount proportional to |p| (Wächter & Binder, Ray Tracing
+  Gems I, ch. 6), and use a plane, not a 1000-unit sphere, for the ground.

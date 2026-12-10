@@ -1,0 +1,24 @@
+<section id="rt-core">
+<div class="head">
+<p class="eyebrow">Part 4 · Hardware</p>
+<h2>RT cores put the BVH walk in silicon</h2>
+</div>
+<div class="three">
+<div class="card rise" style="--i:0">
+<p class="tag">What the hardware does</p>
+<p>Box tests and ray–triangle tests, in fixed-function units beside the shader cores. You write the shading; OptiX, DirectX Raytracing or Vulkan call it: ray generation, closest hit, miss.</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Watertight triangles</p>
+<p class="big" style="font-size:72px;">1.55% → 0%</p>
+<p>of rays aimed at shared mesh edges slip through with the classic Möller–Trumbore test; the watertight test (Woop et al., 2013) closes the gaps. Lab 6.</p>
+</div>
+<div class="card rise" style="--i:2">
+<p class="tag">Instancing: TLAS / BLAS</p>
+<p class="big" style="font-size:72px;">151×</p>
+<p>smaller: one sphere mesh (bottom level) placed many times by transforms (top level), vs copying the triangles. 1,280 triangles per sphere would cost 21 MiB.</p>
+</div>
+</div>
+<p class="lede"><span class="hl">Game design link:</span> a forest of 10,000 trees is one tree mesh plus 10,000 transforms. Moving a character rebuilds a small BLAS, or just updates a TLAS transform, not the world.</p>
+<aside>63:00–66:00. Map our Python to the hardware: intersect() becomes the RT core’s traversal; scatter() and the throughput update become the closest-hit program; sky() becomes the miss program. Watertightness matters in games because cracks between triangles let light leak through walls; you see it as sparkles along mesh seams. OptiX 7.5 and later also has built-in sphere primitives, so the course’s spheres need not be tessellated at all. Instancing is the reason ray tracing scales to open worlds.</aside>
+</section>

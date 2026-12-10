@@ -1,0 +1,27 @@
+<section id="bvh-surprise" class="dark" style="gap:32px;">
+<div class="head">
+<p class="eyebrow">Part 4 · Measured</p>
+<h2>One giant ground sphere ruins a naive tree</h2>
+</div>
+<div class="row" style="align-items:start; gap:40px;">
+<div class="col" style="gap:8px;">
+<img class="fig" style="width:480px; height:270px;" src="/_blob/4dedcc11a66e441a12a3f3b3c98dfca6" alt="Heat map of boxes tested per camera ray with the course's median-split BVH: large bright orange and yellow areas over most of the image">
+<p class="caption">Course BVH (median split)</p>
+<img class="fig" style="width:480px; height:270px;" src="/_blob/3f5765f494a66400a661686f12863a93" alt="Heat map of boxes tested per camera ray with a SAH BVH on the same scale: mostly dark red, with few bright areas">
+<p class="caption">SAH BVH (binned)</p>
+</div>
+<div class="col" style="flex:1; gap:24px;">
+<table>
+<tr><th style="width:46%">Per camera ray</th><th style="width:30%">Tests</th><th style="width:24%">vs brute</th></tr>
+<tr><td>Brute force</td><td>477 spheres</td><td>1×</td></tr>
+<tr><td>Course BVH</td><td>38.5 boxes + 10 spheres</td><td>~10×</td></tr>
+<tr><td>Course BVH, ground sphere removed</td><td>28 tests (was 48)</td><td>~17×</td></tr>
+<tr class="good"><td>SAH BVH (binned)</td><td>17.6 boxes + 4.1 spheres</td><td>~22×, best</td></tr>
+</table>
+<p class="small">Heat maps share one colour scale: brighter = more boxes tested.</p>
+<p>The ground is a sphere of radius 1,000. Its box swallows the whole scene, and splitting at the median of tied centres puts it in a branch every ray must enter.</p>
+<p class="hl">Game lesson: one huge object (terrain, sky dome, ocean) can wreck an acceleration structure. Keep it out, or use a plane.</p>
+</div>
+</div>
+<aside>59:00–63:00. Reveal the answer: 48 tests per ray, not ~15. Most students’ predictions miss, which is the point. The surface area heuristic (SAH) chooses splits by expected cost: the probability that a ray hits a child box is proportional to its surface area, so huge boxes are expensive and get isolated. Numbers from lab5_bvh.py experiments 5.1–5.5. The course’s first edition claimed 50–100× for its BVH; we measured about 10×. Brute vs SAH ratio is computed from test counts, not wall-clock time.</aside>
+</section>

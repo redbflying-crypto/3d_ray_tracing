@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following the Light</title>
+<meta name="claude:search" content="An interactive course on how ray tracing makes pictures for 3D games. Ten experiments where you bet on an answer, then run it live: rays from the eye, sphere hits, float32 error, Fresnel, Monte Carlo noise, a browser path tracer, a furnace test, a BVH. Also the lecture slides with speaker notes, six lessons of course notes, and Python labs that run in the browser. Looks like a physics notebook plate: white paper, ink, red and blue; an explorable explanation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<style>
+/* VOICE everyday learning: a patient, playful teacher who talks you through experiments and lets you be wrong first
+   IDEA a plate from a physics notebook: every chapter is one plate, a live figure with the teacher's notes beside it
+   PICTURE the chapter's experiment, drawn large in ink, carmine for light and answers, prussian for rays and structure
+   COLOUR white paper, ink #10131a, carmine #c1121f, prussian #0b4f8a, glass tint; night #0f1217
+   TYPE Literata 600 for titles, Literata for text
+   LAYOUT laptop: chapter rail, notes left, sticky figure right; phone: title, notes, your bet, figure, controls, the reveal */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebf0);--mute:light-dark(#555c69,#9ea6b4);--line:light-dark(#dcdfe6,#2a303b);--panel:light-dark(#f4f5f8,#171b22);--red:light-dark(#c1121f,#ff6b6b);--blue:light-dark(#0b4f8a,#72b2f2);--glass:light-dark(#e2edf8,#14263a);--wash:light-dark(#fbeff0,#2a1418)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+a{color:var(--blue)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.rail{border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+.rail-in{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);display:flex;gap:18px;align-items:center}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap;font-size:17px}
+.rail ol{list-style:none;margin:0;padding:4px 0;display:flex;gap:clamp(3px,1vw,6px);scrollbar-width:thin;overflow-x:auto;flex:1}
+.rail li{flex:none}
+.rail ol a{display:grid;place-items:center;width:clamp(32px,8vw,38px);height:clamp(32px,8vw,38px);border-radius:50%;border:1.5px solid var(--line);text-decoration:none;color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.rail ol a.done{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.rail ol a[aria-current=page]{border-color:var(--red);color:var(--red);border-width:2.5px}
+.rail ol a.done[aria-current=page]{color:var(--bg);background:var(--red);border-color:var(--red)}
+@media(min-width:900px){.rail{position:sticky;top:0}}
+main{max-width:1240px;margin:0 auto;padding:clamp(22px,3.5vw,44px) max(5vw,16px) 72px}
+.chap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(28px,4vw,56px);align-items:start}
+.left{display:flex;flex-direction:column;gap:22px}
+.stage{position:sticky;top:78px}
+.head p{margin:8px 0 0;color:var(--mute)}
+.kicker{font-size:15px;color:var(--mute);margin:0 0 6px}
+h1{font-size:clamp(32px,4.2vw,48px)}
+.talk p{margin:0 0 14px;max-width:62ch}
+.talk p:last-child{margin-bottom:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.card h2{font-size:21px;margin-bottom:10px;letter-spacing:-.01em}
+.card p{margin:0 0 10px}
+.card p:last-child{margin:0}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:11px 14px;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer;font-size:16px;line-height:1.35}
+.opt:hover{border-color:var(--ink)}
+.opt[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.note{font-size:15px;color:var(--mute)}
+.aha{border:2px solid var(--red);background:var(--wash)}
+.aha h2{color:var(--red)}
+.aha .verdict{font-weight:600}
+.task[hidden],.aha[hidden]{display:none}
+.fig{position:relative;aspect-ratio:5/3;background:var(--panel);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.veil{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:color-mix(in srgb,var(--bg) 74%,transparent);font-size:19px;font-weight:600}
+.veil[hidden]{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 14px;margin-top:14px;align-items:center}
+.sl{display:grid;grid-template-columns:minmax(7.5em,auto) minmax(0,1fr) 6.2em;gap:12px;align-items:center;width:100%;font-size:15px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+.seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px}
+.seg>span{margin-right:4px;color:var(--mute)}
+.seg button,.act{font-size:15px;padding:8px 14px;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;cursor:pointer;line-height:1.2}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.act{border-color:var(--ink)}
+.act:hover,.seg button:hover{border-color:var(--ink)}
+.act:active{transform:translateY(1px)}
+.read{margin-top:12px;font-size:15.5px;font-variant-numeric:tabular-nums;min-height:1.6em}
+.read b{font-weight:600}
+.bars{display:grid;gap:8px;margin-top:6px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.8em;gap:10px;align-items:center}
+.bar i{display:block;height:14px;border-radius:2px}
+.bar span:last-child{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute)}
+.pager{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pager a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--ink);text-decoration:none;color:var(--ink);font-size:16px}
+.pager a.next{background:var(--ink);color:var(--bg)}
+.pager a.next.ready{background:var(--red);border-color:var(--red)}
+.cover h1{font-size:clamp(40px,6vw,72px)}
+.cover .lede{font-size:clamp(18px,1.7vw,21px);max-width:58ch;margin:14px 0 0}
+.cover .hero{margin:28px 0 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cover .hero svg{display:block;width:100%;height:auto}
+.start{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:10px 22px;border-radius:999px;background:var(--red);color:#fff;text-decoration:none;font-weight:600;font-size:17px}
+.toc{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 36px;counter-reset:c}
+.toc li{border-top:1px solid var(--line)}
+.toc a{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:13px 0;text-decoration:none;color:var(--ink);align-items:baseline}
+.toc a b{font-weight:600}
+.toc .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.toc .q{display:block;color:var(--mute);font-size:15px}
+.toc .ok{color:var(--blue);font-size:14px;white-space:nowrap}
+.reset{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;min-height:44px}
+.pipe{list-style:none;margin:0;padding:18px;display:grid;gap:10px;background:var(--panel)}
+.pipe li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.pipe .k{display:grid;place-items:center;width:2.1em;height:2.1em;border-radius:50%;background:var(--blue);color:var(--bg);font-weight:600}
+.pipe b{display:block}
+.pipe span{color:var(--mute);font-size:15px}
+.pipe a{white-space:nowrap}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font:14px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;margin:8px 0 0}
+.tabs{display:flex;gap:2px;flex:none;overflow-x:auto;scrollbar-width:none}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;text-decoration:none;color:var(--mute);font-size:15.5px;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--panel);font-weight:600}
+.rail ol[hidden]{display:none}
+.go{border:0;cursor:pointer;font-family:inherit}
+.go:disabled{opacity:.55;cursor:default}
+.act:disabled{opacity:.4;cursor:default}
+.sub{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+.band-h{font-size:clamp(24px,2.6vw,30px);margin:48px 0 14px}
+.more{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 36px}
+.more li{border-top:1px solid var(--line)}
+.more a{display:block;padding:14px 0;text-decoration:none;color:var(--ink)}
+.more b{display:block;font-weight:600;font-size:19px}
+.more span{color:var(--mute);font-size:15px}
+.deep{font-size:15.5px;border-top:1px solid color-mix(in srgb,var(--red) 30%,transparent);padding-top:10px;margin-top:4px}
+.lec h1{font-size:clamp(28px,3.4vw,40px)}
+.lec-grid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:22px}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:8px;border:1px solid var(--line);background:#10151F;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.sf{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;aspect-ratio:16/9;overflow:hidden;position:relative}
+.deckbar{display:flex;align-items:center;gap:10px;margin-top:12px}
+.deckbar .count{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;margin-right:auto}
+.deckbar .act{min-width:56px;font-size:18px}
+.snotes .kicker{margin-bottom:4px}
+.snotes p{font-size:16px}
+.order{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 36px}
+.order li.part{grid-column:1/-1;font-weight:600;padding:18px 0 6px;color:var(--mute);font-size:15px}
+.order a{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:16px}
+.order .t{color:var(--mute);font-variant-numeric:tabular-nums}
+.order a[aria-current=true]{color:var(--red);font-weight:600}
+.doc{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.side{position:sticky;top:78px}
+.side ol{list-style:none;padding:0;margin:0}
+.side a{display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px;padding:9px 10px;min-height:44px;border-radius:6px;text-decoration:none;color:var(--mute);font-size:15px;line-height:1.35}
+.side a:hover{color:var(--ink)}
+.side a[aria-current=page]{background:var(--panel);color:var(--ink);font-weight:600}
+.prose{max-width:72ch;margin-top:18px}
+.prose h2{font-size:clamp(22px,2.2vw,26px);margin:38px 0 12px}
+.prose h3{font-size:20px;margin:28px 0 8px}
+.prose p,.prose li{margin:0 0 12px}
+.prose ul,.prose ol{padding-left:1.4em;margin:0 0 12px}
+.prose code,.card code{font:.86em ui-monospace,Consolas,monospace;background:var(--panel);padding:1px 4px;border-radius:3px}
+.card code{background:var(--bg)}
+.prose pre code{background:none;padding:0;font-size:inherit}
+.prose .scroll{margin:12px 0 18px}
+.prose th,.prose td,.card th,.card td{text-align:left;vertical-align:top}
+.prose blockquote{margin:14px 0;padding:2px 16px;border-left:3px solid var(--red);color:var(--mute)}
+.prose hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+.prose .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.codewrap{position:relative;margin:10px 0 16px}
+.codewrap pre{margin:0;padding-right:72px}
+.copy{position:absolute;top:6px;right:6px;font:13px/1 system-ui,sans-serif;padding:8px 10px;min-height:32px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--mute);cursor:pointer}
+.card ol,.card ul{padding-left:1.3em;margin:0}
+.card li{margin-bottom:8px}
+.card li p{margin:0}
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:26px 0 18px}
+.lab .lede{font-size:clamp(18px,1.7vw,20px);max-width:64ch;margin:12px 0 6px}
+.runbar{display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin:22px 0 4px}
+.status{font-size:15px;color:var(--mute);flex:1 1 18em}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}
+.sub .note{font-weight:400;font-size:14px;margin-left:6px}
+.term{background:#10151F;color:#dfe4ec;border:0;border-radius:8px;padding:14px 16px;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;height:min(70vh,600px);overflow:auto;margin:0}
+.term .pass{color:#8fc7f5;font-weight:600}.term .fail{color:#ff8a8a;font-weight:600}
+.ed{display:block;width:100%;height:min(70vh,600px);font:13px/1.5 ui-monospace,Consolas,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:14px 16px;white-space:pre;overflow:auto;tab-size:4;resize:vertical}
+.bench .runbar{margin-top:10px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;margin-top:12px}
+.shots figure{margin:0}
+.shots img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+.shots figcaption{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin-top:4px}
+.lab .card{margin-top:22px}
+@media(max-width:900px){.rail-in{flex-wrap:wrap;row-gap:2px;padding-block:6px}.tabs{flex:1 1 100%}.rail ol{flex:1 1 100%}.lec-grid,.doc,.bench{grid-template-columns:minmax(0,1fr)}.side{position:static}.side ol{display:flex;gap:6px;overflow-x:auto}.side a{grid-template-columns:auto;place-items:center;width:44px;border:1.5px solid var(--line);border-radius:50%;padding:0}.side .lt{display:none}.side a[aria-current=page]{border-color:var(--red);color:var(--red);background:none}}
+@media(max-width:520px){.tabs a{padding:0 9px;font-size:15px}}
+@media(max-width:900px){.chap{grid-template-columns:minmax(0,1fr)}.left{display:contents}.head{order:1}.talk{order:2;margin-top:18px}.pred{order:3;margin-top:18px}.stage{order:4;position:static;margin-top:18px}.task{order:5;margin-top:18px}.aha{order:6;margin-top:18px}.pager{order:7}.rail-in{gap:10px}.brand{display:none}}
+@media(max-width:520px){.sl{grid-template-columns:minmax(0,1fr) auto}.sl input{grid-column:1/-1;grid-row:2}.bar{grid-template-columns:6.5em minmax(0,1fr) 5em}}
+@media(prefers-reduced-motion:no-preference){.aha.show{animation:pop .5s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Course"><div class="rail-in"><a class="brand" href="#">Following the Light</a><div class="tabs" id="tabs"><a href="#" data-v="x">Experiments</a><a href="#lecture" data-v="lec">Lecture</a><a href="#notes" data-v="notes">Course notes</a><a href="#labs" data-v="labs">Labs</a></div><ol id="rail" aria-label="Chapters"></ol></div></nav>
+<main id="app"><p>Loading the experiments…</p></main>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const KEY='ftl-progress-v1';
+let S={done:{},guess:{}};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+function col(n){probe.style.color='var(--'+n+')';return getComputedStyle(probe).color}
+function pal(){const o={};for(const n of ['bg','ink','mute','line','panel','red','blue','glass'])o[n]=col(n);return o}
+const FONT='14px Literata, Georgia, serif';
+let rng=()=>Math.random();
+function slider(ctl,o){const w=document.createElement('label');w.className='sl';w.innerHTML='<span></span><input type="range"><output></output>';w.firstChild.textContent=o.label;const i=w.querySelector('input');Object.assign(i,{id:o.id,min:o.min,max:o.max,step:o.step,value:o.value});const out=w.querySelector('output');const f=()=>{out.textContent=o.fmt(+i.value)};f();i.addEventListener('input',f);ctl.append(w);return i}
+function seg(ctl,label,opts,val,on){const w=document.createElement('div');w.className='seg';w.setAttribute('role','group');w.setAttribute('aria-label',label);const sp=document.createElement('span');sp.textContent=label;w.append(sp);const o={value:val};for(const v of opts){const b=document.createElement('button');b.type='button';b.textContent=v;b.setAttribute('aria-pressed',v===val);b.onclick=()=>{o.value=v;w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));on(v)};w.append(b)}ctl.append(w);return o}
+function btn(ctl,text,on){const b=document.createElement('button');b.type='button';b.className='act';b.textContent=text;b.onclick=on;ctl.append(b);return b}
+function line(g,a,b,c,d){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function dot(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function ring(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
+function label(g,t,x,y,c,al){g.font=FONT;g.textAlign=al||'left';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle=c.bg;g.strokeText(t,x,y);g.fillStyle=c.ink;g.fillText(t,x,y)}
+function rc(o,d,c){const ox=o.x-c.x,oy=o.y-c.y,b=ox*d.x+oy*d.y,cc=ox*ox+oy*oy-c.r*c.r,D=b*b-cc;if(D<0)return -1;const s=Math.sqrt(D);let t=-b-s;if(t>1e-7)return t;t=-b+s;return t>1e-7?t:-1}
+const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
+
+/* ---------- 1 · backwards ---------- */
+const W={};
+W.backwards=(k,ctl,read,done)=>{
+ const objs=[{x:.47,y:.36,r:.1},{x:.71,y:.17,r:.06}],lamp={x:.14,y:.12,r:.03},eye={x:.92,y:.44,r:.0025};
+ let paths=[],shadows=[],cells=[],mode='',caught=0,didF=false,didB=false;
+ function hitScene(o,d,withLamp){let best={t:1e9,n:null,lamp:false};
+  for(const c of objs){const t=rc(o,d,c);if(t>0&&t<best.t){const px=o.x+d.x*t-c.x,py=o.y+d.y*t-c.y;best={t,n:{x:px/c.r,y:py/c.r},lamp:false}}}
+  if(withLamp){const t=rc(o,d,lamp);if(t>0&&t<best.t)best={t,n:null,lamp:true}}
+  const tx=d.x>0?(1-o.x)/d.x:d.x<0?-o.x/d.x:1e9,ty=d.y>0?(.6-o.y)/d.y:d.y<0?-o.y/d.y:1e9,tw=Math.min(tx,ty);
+  if(tw<best.t)best={t:tw,n:tx<ty?{x:d.x>0?-1:1,y:0}:{x:0,y:d.y>0?-1:1},lamp:false};return best}
+ function bounce(n){const p=Math.asin(2*rng()-1),c=Math.cos(p),s=Math.sin(p);return{x:n.x*c-n.y*s,y:n.x*s+n.y*c}}
+ function segHits(a,b,c){const vx=b.x-a.x,vy=b.y-a.y,L=vx*vx+vy*vy;let t=((c.x-a.x)*vx+(c.y-a.y)*vy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(a.x+vx*t-c.x,a.y+vy*t-c.y)<c.r}
+ function forward(){mode='f';paths=[];shadows=[];cells=[];caught=0;
+  for(let i=0;i<2000;i++){const a=rng()*Math.PI*2;let d={x:Math.cos(a),y:Math.sin(a)},o={x:lamp.x+d.x*lamp.r,y:lamp.y+d.y*lamp.r};const pts=[o];let hit=false;
+   for(let b=0;b<4;b++){const h=hitScene(o,d,false),p={x:o.x+d.x*h.t,y:o.y+d.y*h.t};
+    if(segHits(o,p,eye)){pts.push({x:eye.x,y:eye.y});hit=true;break}
+    pts.push(p);d=bounce(h.n);o={x:p.x+h.n.x*1e-6,y:p.y+h.n.y*1e-6}}
+   if(hit)caught++;if(hit||i<240)paths.push({pts,hit})}
+  didF=true;read.innerHTML='<b>'+caught+'</b> of 2,000 photons reached the eye ('+pct(caught/2000)+'). Every other path was work for nothing.';draw();check()}
+ function backward(){mode='b';paths=[];shadows=[];cells=[];let found=0;const n=25;
+  for(let i=0;i<n;i++){const a=Math.PI+(i/(n-1)-.5)*1.1;let d={x:Math.cos(a),y:Math.sin(a)},o={x:eye.x,y:eye.y};const pts=[o];let lit=false;
+   for(let b=0;b<4;b++){const h=hitScene(o,d,true),p={x:o.x+d.x*h.t,y:o.y+d.y*h.t};pts.push(p);if(h.lamp){lit=true;break}
+    const lx=lamp.x-p.x,ly=lamp.y-p.y,L=Math.hypot(lx,ly),sd={x:lx/L,y:ly/L};
+    if(sd.x*h.n.x+sd.y*h.n.y>0){const q={x:p.x+h.n.x*1e-6,y:p.y+h.n.y*1e-6},hs=hitScene(q,sd,true);if(hs.lamp){shadows.push(p);lit=true}}
+    d=bounce(h.n);o={x:p.x+h.n.x*1e-6,y:p.y+h.n.y*1e-6}}
+   const t=.05/(-Math.cos(a));cells.push({y:eye.y+Math.sin(a)*t,lit});if(lit)found++;paths.push({pts,hit:lit})}
+  didB=true;read.innerHTML='All <b>25 of 25</b> rays belong to a pixel you will see, and <b>'+found+'</b> of them found the lamp, by bouncing into it or by checking whether it was in view (dashed).';draw();check()}
+ function check(){if(didF&&didB)done('Your run: '+caught+' of 2,000 photons from the lamp reached the eye, against 25 useful rays out of 25 from the eye.')}
+ btn(ctl,'Shoot 2,000 photons from the lamp',forward);btn(ctl,'Trace 25 rays from the eye',backward);
+ read.textContent='Nothing traced yet. Try both buttons.';
+ function draw(){const c=pal(),g=k.g,s=Math.min(k.W,k.H/.6),ox=(k.W-s)/2,oy=(k.H-s*.6)/2,X=x=>ox+x*s,Y=y=>oy+y*s;
+  g.clearRect(0,0,k.W,k.H);g.strokeStyle=c.ink;g.lineWidth=2;g.strokeRect(X(0),Y(0),s,s*.6);
+  g.fillStyle=c.glass;g.strokeStyle=c.blue;g.lineWidth=1.5;for(const o of objs){g.beginPath();g.arc(X(o.x),Y(o.y),o.r*s,0,7);g.fill();g.stroke()}
+  for(const p of paths){const fw=mode==='f';g.strokeStyle=fw?(p.hit?c.red:c.mute):c.blue;g.globalAlpha=fw?(p.hit?.95:.13):.7;g.lineWidth=fw&&p.hit?2.4:1.3;g.beginPath();g.moveTo(X(p.pts[0].x),Y(p.pts[0].y));for(const q of p.pts.slice(1))g.lineTo(X(q.x),Y(q.y));g.stroke()}
+  g.globalAlpha=.85;g.setLineDash([4,5]);g.strokeStyle=c.red;g.lineWidth=1.1;for(const p of shadows)line(g,X(p.x),Y(p.y),X(lamp.x),Y(lamp.y));g.setLineDash([]);g.globalAlpha=1;
+  for(const q of cells){g.fillStyle=q.lit?c.red:c.bg;g.strokeStyle=c.ink;g.lineWidth=1;g.beginPath();g.rect(X(eye.x-.05)-3,Y(q.y)-3,6,6);g.fill();g.stroke()}
+  g.fillStyle=c.red;g.globalAlpha=.18;dot(g,X(lamp.x),Y(lamp.y),lamp.r*s*2.2);g.globalAlpha=1;dot(g,X(lamp.x),Y(lamp.y),lamp.r*s);
+  g.fillStyle=c.ink;dot(g,X(eye.x),Y(eye.y),Math.max(3,eye.r*s));
+  label(g,'lamp',X(lamp.x)+lamp.r*s+8,Y(lamp.y),c);label(g,'eye',X(eye.x),Y(eye.y)+18,c,'center');if(cells.length)label(g,'pixels',X(eye.x-.05),Y(.2),c,'center')}
+ return{draw}};
+
+/* ---------- 2 · solve for t ---------- */
+W.solve=(k,ctl,read,done)=>{
+ const sy=slider(ctl,{id:'s-oy',label:'Ray starts at height',min:.1,max:.9,step:.001,value:.58,fmt:v=>v.toFixed(3)});
+ const sa=slider(ctl,{id:'s-ang',label:'Ray tilt',min:-25,max:25,step:.05,value:1,fmt:v=>v.toFixed(2)+'°'});
+ sy.addEventListener('input',()=>draw());sa.addEventListener('input',()=>draw());
+ const C={x:1.05,y:.5},r=.25;let kissed=false;
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,s=H*.56,O={x:.12,y:+sy.value},a=+sa.value*Math.PI/180,D={x:Math.cos(a),y:-Math.sin(a)};
+  const ox=O.x-C.x,oy=O.y-C.y,b=ox*D.x+oy*D.y,cc=ox*ox+oy*oy-r*r,disc=b*b-cc,perp=Math.abs(ox*D.y-oy*D.x),graze=Math.abs(perp-r)<.0015;
+  g.clearRect(0,0,W,H);const Tm=(W-12-O.x*s)/(D.x*s);
+  g.fillStyle=c.glass;g.strokeStyle=c.blue;g.lineWidth=2;g.beginPath();g.arc(C.x*s,C.y*s,r*s,0,7);g.fill();g.stroke();g.fillStyle=c.blue;dot(g,C.x*s,C.y*s,3);label(g,'C',C.x*s+8,C.y*s-10,c);
+  g.strokeStyle=c.red;g.lineWidth=2.5;line(g,O.x*s,O.y*s,(O.x+D.x*Tm)*s,(O.y+D.y*Tm)*s);g.fillStyle=c.ink;dot(g,O.x*s,O.y*s,5);label(g,'O',O.x*s,O.y*s-16,c,'center');
+  const roots=disc>=0?[-b-Math.sqrt(disc),-b+Math.sqrt(disc)].filter(t=>t>0):[];
+  g.fillStyle=c.red;roots.forEach((t,i)=>{dot(g,(O.x+D.x*t)*s,(O.y+D.y*t)*s,6);if(!graze)label(g,i?'t₂':'t₁',(O.x+D.x*t)*s,(O.y+D.y*t)*s-18,c,'center')});
+  const y0=H*.64,y1=H-26,f0=-.09,f1=.3,FY=f=>y1-(f-f0)/(f1-f0)*(y1-y0),PX=t=>(O.x+D.x*t)*s;
+  g.strokeStyle=c.line;g.lineWidth=1;line(g,0,y0-8,W,y0-8);g.strokeStyle=c.mute;line(g,10,FY(0),W-8,FY(0));
+  g.save();g.beginPath();g.rect(0,y0,W,y1-y0+4);g.clip();g.strokeStyle=c.blue;g.lineWidth=2.5;g.beginPath();for(let i=0;i<=200;i++){const t=Tm*i/200,f=t*t+2*b*t+cc;i?g.lineTo(PX(t),FY(f)):g.moveTo(PX(t),FY(f))}g.stroke();g.restore();
+  g.fillStyle=c.red;roots.forEach(t=>{dot(g,PX(t),FY(0),5);g.setLineDash([3,4]);g.strokeStyle=c.red;g.lineWidth=1;line(g,PX(t),FY(0),PX(t),(O.y+D.y*t)*s);g.setLineDash([])});
+  label(g,'f(t) = t² + 2bt + c',14,y0+10,c);label(g,'0',W-14,FY(0)-12,c,'right');
+  const st=graze?'<b>A kiss.</b> The two crossings have merged into one: b² − c ≈ 0.':disc>0?'<b>Two hits</b>, going in at t₁ and out at t₂.':'<b>A miss.</b> b² − c is negative and the curve never reaches zero.';
+  read.innerHTML='b = '+b.toFixed(3)+' · c = '+cc.toFixed(3)+' · b² − c = <b>'+disc.toFixed(4)+'</b><br>'+st;
+  if(graze&&!kissed){kissed=true;done()}}
+ return{draw}};
+
+/* ---------- 3 · float32 ---------- */
+W.float=(k,ctl,read,done)=>{
+ const f=Math.fround,r=.2;
+ const sd=slider(ctl,{id:'s-dist',label:'Pebble distance',min:1,max:5,step:.05,value:1,fmt:v=>Math.round(10**v).toLocaleString('en')+' units'});
+ let seen=false;sd.addEventListener('input',()=>draw());
+ function run(dist,stable){const pts=[],errs=[];
+  for(let i=0;i<48;i++){const x=(-.92+1.84*i/47)*r;let dx=f(x),dz=f(dist);const L=f(Math.sqrt(f(f(dx*dx)+f(dz*dz))));dx=f(dx/L);dz=f(dz/L);
+   const ocz=f(-dist),b=f(ocz*dz),c=f(f(ocz*ocz)-f(r*r));let t;
+   if(!stable){const a=f(f(dx*dx)+f(dz*dz)),D=f(f(b*b)-f(a*c));if(D<0){continue}t=f(f(-b-f(Math.sqrt(D)))/a)}
+   else{const lx=f(-f(b*dx)),lz=f(ocz-f(b*dz)),D=f(f(r*r)-f(f(lx*lx)+f(lz*lz)));if(D<0){continue}const q=f(-b+(b<0?1:-1)*f(Math.sqrt(D)));t=f(c/q)}
+   const px=f(t*dx),pz=f(t*dz),ex=px,ez=pz-dist;pts.push([ex/r,ez/r]);errs.push(Math.abs(Math.hypot(ex,ez)-r)/r)}
+  errs.sort((a,b)=>a-b);return{pts,med:errs.length?errs[errs.length>>1]:1}}
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,dist=10**+sd.value,A=run(dist,false),B=run(dist,true);
+  g.clearRect(0,0,W,H);const cx=W/2,cy=H*.48,R=Math.min(H*.33,W*.28);
+  g.fillStyle=c.glass;g.strokeStyle=c.ink;g.lineWidth=1.5;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.stroke();
+  g.strokeStyle=c.line;line(g,cx-R*1.5,cy,cx+R*1.5,cy);
+  const P=(p)=>[cx+Math.max(-1.6,Math.min(1.6,p[0]))*R,cy+Math.max(-1.3,Math.min(1.3,-p[1]))*R];
+  g.strokeStyle=c.blue;g.lineWidth=1.6;for(const p of B.pts){const[x,y]=P(p);ring(g,x,y,5)}
+  g.fillStyle=c.red;for(const p of A.pts){const[x,y]=P(p);dot(g,x,y,3.2)}
+  label(g,'pebble, radius 0.2 (magnified)',cx,cy-R-16,c,'center');label(g,'the rays arrive from below',cx,H-18,c,'center');
+  const w=v=>Math.max(2,Math.min(100,(Math.log10(Math.max(v*100,1e-6))+6)/8*100));
+  read.innerHTML='Median error of the hit point, as a share of the radius:<div class="bars"><div class="bar"><span>Textbook (red)</span><i style="width:'+w(A.med)+'%;background:var(--red)"></i><span>'+fmtP(A.med)+'</span></div><div class="bar"><span>Rewritten (blue)</span><i style="width:'+w(B.med)+'%;background:var(--blue)"></i><span>'+fmtP(B.med)+'</span></div></div><span class="note">Bars on a log scale: each step is 10× worse.</span>';
+  if(dist>=3000&&!seen){seen=true;done('At '+Math.round(dist).toLocaleString('en')+' units the textbook formula was off by '+fmtP(A.med)+' of the radius; the rewrite by '+fmtP(B.med)+'.')}}
+ function fmtP(v){const p=v*100;return p>=1?p.toFixed(0)+'%':p>=.01?p.toFixed(2)+'%':Number(p.toPrecision(1))+'%'}
+ return{draw}};
+
+/* ---------- 4 · glass ---------- */
+W.glass=(k,ctl,read,done)=>{
+ const md=seg(ctl,'Light starts in',['air','glass'],'air',()=>draw());
+ const sa=slider(ctl,{id:'s-inc',label:'Angle from straight-on',min:0,max:89,step:.5,value:30,fmt:v=>v.toFixed(1)+'°'});sa.addEventListener('input',()=>draw());
+ let got=false;
+ function fres(n1,n2,th){const ci=Math.cos(th),si=Math.sin(th),st=n1/n2*si;if(st>=1)return{R:1,tt:null};const ct=Math.sqrt(1-st*st),rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2;return{R:(rs+rp)/2,tt:Math.asin(st)}}
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,Hs=H*.66,yI=Hs*.5,cx=W*.5,inG=md.value==='glass',n1=inG?1.5:1,n2=inG?1:1.5,th=+sa.value*Math.PI/180,F=fres(n1,n2,th),L=Math.min(Hs*.46,W*.38),sg=inG?1:-1;
+  g.clearRect(0,0,W,H);g.fillStyle=c.glass;g.fillRect(0,yI,W,Hs-yI);g.strokeStyle=c.blue;g.lineWidth=1.5;line(g,0,yI,W,yI);
+  label(g,'air  n = 1.0',14,18,c);label(g,'glass  n = 1.5',14,Hs-16,c);
+  g.setLineDash([4,5]);g.strokeStyle=c.mute;g.lineWidth=1;line(g,cx,yI-L,cx,yI+L);g.setLineDash([]);
+  const sx=cx-L*Math.sin(th),syy=yI+sg*L*Math.cos(th);g.strokeStyle=c.ink;g.lineWidth=3;line(g,sx,syy,cx,yI);
+  const mx=(sx+cx)/2,my=(syy+yI)/2,ang=Math.atan2(yI-syy,cx-sx);g.fillStyle=c.ink;g.beginPath();g.moveTo(mx+10*Math.cos(ang),my+10*Math.sin(ang));g.lineTo(mx-7*Math.cos(ang)-6*Math.sin(ang),my-7*Math.sin(ang)+6*Math.cos(ang));g.lineTo(mx-7*Math.cos(ang)+6*Math.sin(ang),my-7*Math.sin(ang)-6*Math.cos(ang));g.fill();
+  g.strokeStyle=c.red;g.globalAlpha=.3+.7*F.R;g.lineWidth=1+7*F.R;line(g,cx,yI,cx+L*Math.sin(th),yI+sg*L*Math.cos(th));g.globalAlpha=1;
+  if(F.tt!==null){g.strokeStyle=c.blue;g.globalAlpha=.3+.7*(1-F.R);g.lineWidth=1+7*(1-F.R);line(g,cx,yI,cx+L*Math.sin(F.tt),yI-sg*L*Math.cos(F.tt));g.globalAlpha=1}
+  label(g,'reflected '+Math.round(F.R*100)+'%',cx+L*Math.sin(th)*.75+8,yI+sg*L*Math.cos(th)*.75,c);
+  if(F.tt!==null)label(g,'through '+Math.round((1-F.R)*100)+'%',cx+L*Math.sin(F.tt)*.7+8,yI-sg*L*Math.cos(F.tt)*.7,c);else label(g,'nothing gets out',cx+12,yI-sg*28,c);
+  const x0=40,x1=W-16,y0=Hs+20,y1=H-24,X=a=>x0+a/90*(x1-x0),Y=R=>y1-R*(y1-y0);g.strokeStyle=c.line;g.lineWidth=1;line(g,x0,y1,x1,y1);line(g,x0,y0,x0,y1);
+  g.strokeStyle=c.red;g.lineWidth=2;g.beginPath();for(let a=0;a<=90;a+=.5){const R=fres(n1,n2,Math.min(a,89.9)*Math.PI/180).R;a?g.lineTo(X(a),Y(R)):g.moveTo(X(a),Y(R))}g.stroke();
+  g.fillStyle=c.red;dot(g,X(+sa.value),Y(F.R),5);label(g,'share reflected, 0° to 90°',x0+8,y0+2,c);
+  if(inG){const cr=Math.asin(1/1.5)*180/Math.PI;g.setLineDash([3,4]);g.strokeStyle=c.blue;line(g,X(cr),y0,X(cr),y1);g.setLineDash([]);label(g,'41.8°',X(cr)+6,y1-12,c)}
+  read.innerHTML='In at <b>'+(+sa.value).toFixed(1)+'°</b> · out at <b>'+(F.tt===null?'nowhere: trapped':(F.tt*180/Math.PI).toFixed(1)+'°')+'</b> · reflected <b>'+pct(F.R)+'</b>';
+  if(inG&&F.tt===null&&!got){got=true;done()}}
+ return{draw}};
+
+/* ---------- 5 · cosine ---------- */
+W.cosine=(k,ctl,read,done)=>{
+ const sa=slider(ctl,{id:'s-tilt',label:'Board tilt',min:0,max:80,step:1,value:0,fmt:v=>v+'°'});let got=false;sa.addEventListener('input',()=>draw());
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,th=+sa.value*Math.PI/180,cx=W*.44,py=H*.7,bw=Math.min(W*.16,110),top=H*.14,Lb=Math.min(W*.36,H*.9);
+  g.clearRect(0,0,W,H);
+  g.fillStyle=c.red;g.globalAlpha=.13;g.beginPath();g.moveTo(cx-bw/2,top);g.lineTo(cx+bw/2,top);g.lineTo(cx+bw/2,py+Math.tan(th)*bw/2);g.lineTo(cx-bw/2,py-Math.tan(th)*bw/2);g.fill();g.globalAlpha=1;
+  g.fillStyle=c.ink;g.beginPath();g.roundRect?g.roundRect(cx-bw/2-8,top-34,bw+16,34,6):g.rect(cx-bw/2-8,top-34,bw+16,34);g.fill();
+  g.strokeStyle=c.ink;g.lineWidth=5;line(g,cx-Lb*Math.cos(th),py+Lb*Math.sin(th),cx+Lb*Math.cos(th),py-Lb*Math.sin(th));
+  g.strokeStyle=c.red;g.lineWidth=7;line(g,cx-bw/2,py+Math.tan(th)*bw/2,cx+bw/2,py-Math.tan(th)*bw/2);
+  g.fillStyle=c.red;for(let i=0;i<9;i++){const x=cx-bw/2+bw*(i+.5)/9;g.globalAlpha=.5;dot(g,x,top+6,2);g.globalAlpha=1;dot(g,x,py-Math.tan(th)*(x-cx),4.5)}
+  const mx=W-56,mt=H*.12,mb=H*.86,cs=Math.cos(th);g.strokeStyle=c.line;g.lineWidth=1;g.strokeRect(mx-14,mt,28,mb-mt);g.fillStyle=c.red;g.fillRect(mx-14,mb-(mb-mt)*cs,28,(mb-mt)*cs);
+  label(g,Math.round(cs*100)+'%',mx,mt-14,c,'center');label(g,'light per bit',mx,mb+16,c,'center');
+  read.innerHTML='Lit patch is <b>'+(1/cs).toFixed(2)+'×</b> as long, so each bit of board gets <b>'+Math.round(cs*100)+'%</b> of the face-on light (cos '+sa.value+'° = '+cs.toFixed(3)+').';
+  if(+sa.value>=60&&!got){got=true;done()}}
+ return{draw}};
+
+/* ---------- 6 · dice ---------- */
+W.dice=(k,ctl,read,done)=>{
+ const w0=.9,w1=1.6,truth=(w1-w0)/Math.PI;let shots=[],hits=0,sweep=null;
+ function shoot(n){for(let i=0;i<n;i++){const a=rng()*Math.PI;const h=a>=w0&&a<=w1;shots.push([a,h]);if(h)hits++}if(shots.length>400)shots=shots.slice(-400);total+=n;draw()}
+ let total=0;
+ btn(ctl,'1 ray',()=>shoot(1));btn(ctl,'10 rays',()=>shoot(10));btn(ctl,'100 rays',()=>shoot(100));btn(ctl,'Start over',()=>{shots=[];hits=0;total=0;draw()});
+ btn(ctl,'Run the noise experiment',()=>{const Ns=[1,4,16,64,256,1024],out=[];for(const N of Ns){let s1=0,s2=0;for(let t=0;t<400;t++){let h=0;for(let i=0;i<N;i++){const a=rng()*Math.PI;if(a>=w0&&a<=w1)h++}const e=h/N;s1+=e;s2+=e*e}const m=s1/400;out.push([N,Math.sqrt(Math.max(0,s2/400-m*m))])}
+  const lx=out.map(p=>Math.log(p[0])),ly=out.map(p=>Math.log(p[1])),mx=lx.reduce((a,b)=>a+b)/6,my=ly.reduce((a,b)=>a+b)/6;let num=0,den=0;lx.forEach((x,i)=>{num+=(x-mx)*(ly[i]-my);den+=(x-mx)**2});sweep={out,slope:num/den};draw();done('Your fitted slope: '+sweep.slope.toFixed(2)+'. The noise at 1,024 rays was '+(out[0][1]/out[5][1]).toFixed(0)+'× smaller than at 1 ray, not 1,024×.')});
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,narrow=W<520,SW=narrow?W:W*.52,SH=narrow?H*.52:H;g.clearRect(0,0,W,H);
+  const P={x:SW/2,y:SH*.86},R=Math.min(SW*.42,SH*.72);
+  g.fillStyle=c.ink;g.fillRect(P.x-R-14,P.y,2*R+28,3);g.strokeStyle=c.line;g.lineWidth=2;g.beginPath();g.arc(P.x,P.y,R,Math.PI,0);g.stroke();
+  g.strokeStyle=c.blue;g.lineWidth=9;g.beginPath();g.arc(P.x,P.y,R,-w1,-w0);g.stroke();
+  for(const[a,h]of shots.slice(-150)){g.strokeStyle=h?c.red:c.mute;g.globalAlpha=h?.8:.25;g.lineWidth=h?1.6:1;line(g,P.x,P.y,P.x+R*Math.cos(a),P.y-R*Math.sin(a))}g.globalAlpha=1;
+  g.fillStyle=c.red;dot(g,P.x,P.y,5);label(g,'window',P.x+(R+18)*Math.cos((w0+w1)/2),P.y-(R+18)*Math.sin((w0+w1)/2),c,'center');label(g,'floor spot',P.x,P.y+18,c,'center');
+  const cx0=narrow?44:SW+44,cx1=W-16,cy0=narrow?SH+26:28,cy1=H-34,lN=n=>cx0+Math.log(n)/Math.log(1024)*(cx1-cx0),lS=s=>cy0+(Math.log(.45)-Math.log(s))/(Math.log(.45)-Math.log(.008))*(cy1-cy0);
+  g.strokeStyle=c.line;g.lineWidth=1;line(g,cx0,cy1,cx1,cy1);line(g,cx0,cy0,cx0,cy1);label(g,'noise (log)',cx0+6,cy0+4,c);label(g,'rays per estimate (log): 1 to 1,024',(cx0+cx1)/2,cy1+16,c,'center');
+  if(sweep){const o=sweep.out;g.setLineDash([6,5]);g.strokeStyle=c.red;g.lineWidth=1.5;line(g,lN(1),lS(o[0][1]),lN(1024),lS(o[0][1]/32));g.setLineDash([]);g.fillStyle=c.blue;g.strokeStyle=c.blue;g.lineWidth=2;g.beginPath();o.forEach((p,i)=>i?g.lineTo(lN(p[0]),lS(p[1])):g.moveTo(lN(p[0]),lS(p[1])));g.stroke();o.forEach(p=>dot(g,lN(p[0]),lS(p[1]),5));label(g,'slope '+sweep.slope.toFixed(2)+' (dashed: −½)',cx1-4,cy0+24,c,'right')}
+  else label(g,'run the noise experiment',(cx0+cx1)/2,(cy0+cy1)/2,c,'center');
+  const est=total?hits/total:0;read.innerHTML=total?'Rays: <b>'+total.toLocaleString('en')+'</b> · estimate <b>'+est.toFixed(3)+'</b> · truth 0.223 · off by '+Math.abs(est-truth).toFixed(3):'The true answer is 0.223: the share of directions that look out of the window.'}
+ return{draw}};
+
+/* ---------- 7 · path tracer ---------- */
+W.tracer=(k,ctl,read,done)=>{
+ const RW=200,RH=120,acc=new Float32Array(RW*RH*3),off=document.createElement('canvas');off.width=RW;off.height=RH;const og=off.getContext('2d'),img=og.createImageData(RW,RH);
+ const SP=[[0,-100.5,-1,100,0,.8,.8,0,0],[0,0,-1,.5,0,.7,.3,.3,0],[-1,0,-1,.5,2,1,1,1,1.5],[1,0,-1,.5,1,.8,.6,.2,.12]];
+ let maxB=16,rr=false,enc='sRGB',spp=0,raf=0,stopped=false,seed=12345;
+ const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
+ const from=[0,.7,2.2],at=[0,0,-1],vf=36*Math.PI/180,asp=RW/RH,h=Math.tan(vf/2);
+ const nz=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const w=nz(from.map((x,i)=>x-at[i])),u=nz(cr([0,1,0],w)),v=cr(w,u),vw=2*h*asp;
+ const ll=from.map((x,i)=>x-u[i]*vw/2-v[i]*h-w[i]),HZ=u.map(x=>x*vw),VT=v.map(x=>x*2*h);
+ const out=[0,0,0];
+ function ruv(){let x,y,z,l;do{x=2*rnd()-1;y=2*rnd()-1;z=2*rnd()-1;l=x*x+y*y+z*z}while(l>1||l<1e-9);return[x,y,z,l]}
+ function trace(ox,oy,oz,dx,dy,dz){let tr=1,tg=1,tb=1;
+  for(let dep=0;;dep++){if(dep>=maxB){out[0]=out[1]=out[2]=0;return}
+   let bt=1e30,bi=-1;
+   for(let i=0;i<4;i++){const s=SP[i],cx=ox-s[0],cy=oy-s[1],cz=oz-s[2],a=dx*dx+dy*dy+dz*dz,hb=cx*dx+cy*dy+cz*dz,c=cx*cx+cy*cy+cz*cz-s[3]*s[3],D=hb*hb-a*c;if(D<0)continue;const q=Math.sqrt(D);let t=(-hb-q)/a;if(t<.001||t>bt){t=(-hb+q)/a;if(t<.001||t>bt)continue}bt=t;bi=i}
+   if(bi<0){const L=Math.hypot(dx,dy,dz),t=.5*(dy/L+1);out[0]=tr*(1-.5*t);out[1]=tg*(1-.3*t);out[2]=tb;return}
+   const s=SP[bi],px=ox+dx*bt,py=oy+dy*bt,pz=oz+dz*bt;let nx=(px-s[0])/s[3],ny=(py-s[1])/s[3],nzz=(pz-s[2])/s[3];
+   const L=Math.hypot(dx,dy,dz),ux=dx/L,uy=dy/L,uz=dz/L;
+   if(s[4]===0){const r=ruv(),rl=Math.sqrt(r[3]);dx=nx+r[0]/rl;dy=ny+r[1]/rl;dz=nzz+r[2]/rl;if(dx*dx+dy*dy+dz*dz<1e-8){dx=nx;dy=ny;dz=nzz}tr*=s[5];tg*=s[6];tb*=s[7]}
+   else if(s[4]===1){const dn=ux*nx+uy*ny+uz*nzz,r=ruv();dx=ux-2*dn*nx+s[8]*r[0];dy=uy-2*dn*ny+s[8]*r[1];dz=uz-2*dn*nzz+s[8]*r[2];if(dx*nx+dy*ny+dz*nzz<=0){out[0]=out[1]=out[2]=0;return}tr*=s[5];tg*=s[6];tb*=s[7]}
+   else{let front=ux*nx+uy*ny+uz*nzz<0;if(!front){nx=-nx;ny=-ny;nzz=-nzz}const et=front?1/s[8]:s[8],ci=Math.min(-(ux*nx+uy*ny+uz*nzz),1),si=Math.sqrt(1-ci*ci);let r0=(1-et)/(1+et);r0*=r0;const sch=r0+(1-r0)*(1-ci)**5;
+    if(et*si>1||sch>rnd()){const dn=-ci;dx=ux-2*dn*nx;dy=uy-2*dn*ny;dz=uz-2*dn*nzz}else{const px2=et*(ux+ci*nx),py2=et*(uy+ci*ny),pz2=et*(uz+ci*nzz),pp=-Math.sqrt(Math.abs(1-(px2*px2+py2*py2+pz2*pz2)));dx=px2+pp*nx;dy=py2+pp*ny;dz=pz2+pp*nzz}}
+   ox=px;oy=py;oz=pz;
+   if(rr&&dep>=3){const q=Math.max(.05,Math.min(1,Math.max(tr,tg,tb)));if(rnd()>q){out[0]=out[1]=out[2]=0;return}tr/=q;tg/=q;tb/=q}}}
+ function pass(){let j=0;for(let y=0;y<RH;y++)for(let x=0;x<RW;x++,j+=3){const s=(x+rnd())/RW,t=(RH-1-y+rnd())/RH,dx=ll[0]+s*HZ[0]+t*VT[0]-from[0],dy=ll[1]+s*HZ[1]+t*VT[1]-from[1],dz=ll[2]+s*HZ[2]+t*VT[2]-from[2];trace(from[0],from[1],from[2],dx,dy,dz);acc[j]+=out[0];acc[j+1]+=out[1];acc[j+2]+=out[2]}spp++}
+ const srgb=x=>x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055;
+ function present(){const d=img.data;let j=0;for(let i=0;i<RW*RH;i++,j+=3){for(let c=0;c<3;c++){let x=Math.min(1,Math.max(0,acc[j+c]/Math.max(spp,1)));if(enc==='sRGB')x=srgb(x);d[i*4+c]=x*255+.5}d[i*4+3]=255}og.putImageData(img,0,0);draw();
+  read.innerHTML='<b>'+spp+'</b> samples per pixel · <b>'+(spp*RW*RH).toLocaleString('en')+'</b> paths so far · display '+(enc==='sRGB'?'encoded as sRGB':'<b>not encoded</b>');
+  if(enc==='none'&&spp>=8)done()}
+ function reset(){acc.fill(0);spp=0}
+ function frame(){if(stopped)return;if(!document.hidden&&spp<3000){const t0=performance.now();do{pass()}while(performance.now()-t0<14);present()}raf=requestAnimationFrame(frame)}
+ seg(ctl,'Display encoding',['sRGB','none'],'sRGB',v=>{enc=v;present()});
+ seg(ctl,'Bounces',['1','2','4','16','no cap'],'16',v=>{rr=v==='no cap';maxB=rr?64:+v;reset()});
+ btn(ctl,'Restart',reset);
+ function draw(){const g=k.g;g.imageSmoothingEnabled=true;g.drawImage(off,0,0,k.W,k.H)}
+ raf=requestAnimationFrame(frame);
+ return{draw,stop(){stopped=true;cancelAnimationFrame(raf)}}};
+
+/* ---------- 8 · furnace ---------- */
+W.furnace=(k,ctl,read,done)=>{
+ const sa=slider(ctl,{id:'s-alb',label:'Albedo ρ',min:.5,max:.99,step:.01,value:.8,fmt:v=>v.toFixed(2)});
+ const sb=slider(ctl,{id:'s-cap',label:'Bounce cap',min:1,max:64,step:1,value:16,fmt:v=>v+' bounces'});
+ let sim=null,got=false;sa.addEventListener('input',()=>{sim=null;draw()});sb.addEventListener('input',()=>{sim=null;draw()});
+ btn(ctl,'Simulate 4,000 paths with Russian roulette',()=>{const p=+sa.value;let s1=0,s2=0,len=0;for(let i=0;i<4000;i++){let L=0,n=0;do{L+=1;n++}while(rng()<p);s1+=L;s2+=L*L;len+=n}const m=s1/4000;sim={m,se:Math.sqrt((s2/4000-m*m)/4000),len:len/4000};draw()});
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,p=+sa.value,cap=+sb.value,exact=1/(1-p),miss=p**cap,K=Math.min(160,Math.max(cap+6,Math.ceil(Math.log(.02)/Math.log(p))));
+  g.clearRect(0,0,W,H);const x0=40,x1=W-14,y0=30,y1=H-40,bw=(x1-x0)/K;
+  g.strokeStyle=c.line;g.lineWidth=1;line(g,x0,y1,x1,y1);line(g,x0,y0,x0,y1);
+  for(let i=0;i<K;i++){const v=p**i,hh=v*(y1-y0),x=x0+i*bw;if(i<cap){g.fillStyle=c.blue;g.fillRect(x+bw*.12,y1-hh,bw*.76,hh)}else{g.fillStyle=c.red;g.globalAlpha=.16;g.fillRect(x+bw*.12,y1-hh,bw*.76,hh);g.globalAlpha=1;g.strokeStyle=c.red;g.lineWidth=1;g.strokeRect(x+bw*.12,y1-hh,bw*.76,hh)}}
+  g.strokeStyle=c.ink;g.setLineDash([4,4]);line(g,x0+cap*bw,y0,x0+cap*bw,y1);g.setLineDash([]);
+  label(g,'cap',x0+cap*bw+6,y0+4,c);label(g,'light added by bounce 0, 1, 2, …',x0,y1+20,c);label(g,'1',x0-10,y0,c,'right');label(g,'0',x0-10,y1,c,'right');
+  read.innerHTML='Exact: 1/(1 − ρ) = <b>'+exact.toFixed(2)+'</b> · with the cap: <b>'+(exact*(1-miss)).toFixed(2)+'</b> · missing <b>'+pct(miss)+'</b>'+(miss>.15?' (too dark)':'')+(sim?'<br>Russian roulette: <b>'+sim.m.toFixed(2)+' ± '+sim.se.toFixed(2)+'</b> from 4,000 paths averaging '+sim.len.toFixed(1)+' bounces, with no cap at all.':'');
+  if(miss>=.15&&!got){got=true;done('At ρ = '+p.toFixed(2)+' with '+cap+' bounces, '+pct(miss)+' of the light was thrown away.')}}
+ return{draw}};
+
+/* ---------- 9 · boxes ---------- */
+W.boxes=(k,ctl,read,done)=>{
+ function grid(cols,rows,rmin,rmax){let sd=11;const sr=()=>(sd=sd*16807%2147483647)/2147483647;const cw=1.25/cols,ch=.6/rows,out=[];for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const r=rmin+sr()*(rmax-rmin),m=Math.min(cw,ch)/2-r;out.push({x:.35+cw*(i+.5)+(sr()*2-1)*m*.9,y:.27+ch*(j+.5)+(sr()*2-1)*m*.9,r})}return out}
+ const SETS={'70':[14,5,.012,.028],'700':[35,20,.004,.011],'7,000':[110,64,.0012,.0035]},eye={x:.06,y:.55},log={};let size='70',trees={};
+ seg(ctl,'Circles in the scene',Object.keys(SETS),'70',v=>{size=v;draw()});
+ const aim=slider(ctl,{id:'s-aim',label:'Aim',min:-28,max:28,step:.1,value:-6,fmt:v=>v.toFixed(1)+'°'});aim.addEventListener('input',()=>draw());
+ const bb=a=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of a){x0=Math.min(x0,c.x-c.r);y0=Math.min(y0,c.y-c.r);x1=Math.max(x1,c.x+c.r);y1=Math.max(y1,c.y+c.r)}return[x0,y0,x1,y1]},per=b=>(b[2]-b[0])+(b[3]-b[1]);
+ function build(items,m){const node={b:bb(items)};if(items.length<=2){node.items=items;return node}
+  let cx0=1e9,cy0=1e9,cx1=-1e9,cy1=-1e9;for(const c of items){cx0=Math.min(cx0,c.x);cx1=Math.max(cx1,c.x);cy0=Math.min(cy0,c.y);cy1=Math.max(cy1,c.y)}
+  let L,R;
+  if(m==='SAH'){let best=1e18;for(const ax of ['x','y']){const lo=ax==='x'?cx0:cy0,hi=ax==='x'?cx1:cy1;if(hi-lo<1e-9)continue;for(let i=1;i<16;i++){const sp=lo+(hi-lo)*i/16,l=items.filter(c=>c[ax]<sp),r=items.filter(c=>c[ax]>=sp);if(!l.length||!r.length)continue;const cost=per(bb(l))*l.length+per(bb(r))*r.length;if(cost<best){best=cost;L=l;R=r}}}}
+  if(!L){const ax=(cx1-cx0)>=(cy1-cy0)?'x':'y',s=items.slice().sort((a,b)=>a[ax]-b[ax]),h=s.length>>1;L=s.slice(0,h);R=s.slice(h)}
+  node.l=build(L,m);node.r=build(R,m);return node}
+ function slab(b,o,d,tmax){let t0=0,t1=tmax;for(const[lo,hi,oo,dd]of[[b[0],b[2],o.x,d.x],[b[1],b[3],o.y,d.y]]){if(Math.abs(dd)<1e-12){if(oo<lo||oo>hi)return false;continue}let a=(lo-oo)/dd,c=(hi-oo)/dd;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false}return true}
+ function trav(root,o,d){let boxes=0,prims=0,best=1e9,hit=null;const st=[root],vis=[];
+  while(st.length){const n=st.pop();boxes++;if(!slab(n.b,o,d,best))continue;vis.push(n);
+   if(n.items){for(const c of n.items){prims++;const t=rc(o,d,c);if(t>0&&t<best){best=t;hit=c}}}
+   else{const ta=((n.l.b[0]+n.l.b[2])/2-o.x)*d.x+((n.l.b[1]+n.l.b[3])/2-o.y)*d.y,tb=((n.r.b[0]+n.r.b[2])/2-o.x)*d.x+((n.r.b[1]+n.r.b[3])/2-o.y)*d.y;if(ta<tb)st.push(n.r,n.l);else st.push(n.l,n.r)}}
+  return{boxes,prims,best,vis}}
+ const dirOf=a=>({x:Math.cos(a*Math.PI/180),y:-Math.sin(a*Math.PI/180)});
+ function tree(){if(!trees[size]){const items=grid(...SETS[size]),root=build(items,'median');let B=0,P=0;const N=1500;for(let i=0;i<N;i++){const r=trav(root,eye,dirOf(-28+56*(i+.5)/N));B+=r.boxes;P+=r.prims}trees[size]={root,items,B:B/N,P:P/N,n:items.length};log[size]=trees[size]}return trees[size]}
+ function draw(){const c=pal(),g=k.g,W=k.W,H=k.H,s=Math.min(H,W/1.667),ox=(W-s*1.667)/2,X=x=>ox+x*s,Y=y=>y*s,T=tree(),d=dirOf(+aim.value),r=trav(T.root,eye,d);
+  g.clearRect(0,0,W,H);
+  g.fillStyle=c.mute;for(const o of T.items)dot(g,X(o.x),Y(o.y),Math.max(.8,o.r*s));
+  g.strokeStyle=c.blue;g.lineWidth=1.2;g.globalAlpha=.75;for(const n of r.vis)g.strokeRect(X(n.b[0]),Y(n.b[1]),(n.b[2]-n.b[0])*s,(n.b[3]-n.b[1])*s);g.globalAlpha=1;
+  const e=r.best<1e8?r.best:3;g.strokeStyle=c.red;g.lineWidth=2.5;line(g,X(eye.x),Y(eye.y),X(eye.x+d.x*e),Y(eye.y+d.y*e));g.fillStyle=c.red;dot(g,X(eye.x),Y(eye.y),5);if(r.best<1e8)dot(g,X(eye.x+d.x*e),Y(eye.y+d.y*e),5);
+  label(g,'eye',X(eye.x),Y(eye.y)-16,c,'center');label(g,'blue boxes: opened by this ray',12,H-14,c);
+  const row=key=>{const v=log[key];return '<tr><td>'+key+' circles</td>'+(v?'<td>'+v.n.toLocaleString('en')+'</td><td><b>'+(v.B+v.P).toFixed(1)+'</b></td><td>'+(v.n/(v.B+v.P)).toFixed(0)+'×</td>':'<td>'+key+'</td><td>not yet</td><td>–</td>')+'</tr>'};
+  read.innerHTML='This ray: <b>'+r.boxes+'</b> boxes and <b>'+r.prims+'</b> circles tested, instead of '+T.n.toLocaleString('en')+'.<div class="scroll"><table><thead><tr><th>Average over 1,500 rays</th><th>Brute force</th><th>With the tree</th><th>Saving</th></tr></thead><tbody>'+Object.keys(SETS).map(row).join('')+'</tbody></table></div>';
+  const a=log['70'],b=log['7,000'];if(a&&b)done('Your table: '+a.n+' circles took '+(a.B+a.P).toFixed(1)+' tests per ray; '+b.n.toLocaleString('en')+' circles took '+(b.B+b.P).toFixed(1)+'. A hundred times the objects, '+((b.B+b.P)/(a.B+a.P)).toFixed(1)+'× the tests.')}
+ return{draw}};
+
+/* ---------- chapters ---------- */
+const CH=[
+{id:'backwards',w:'backwards',t:'Light runs backwards (in our programs)',q:'Why does a ray tracer start at your eye?',lede:'Why a ray tracer starts at the eye and not at the lamp.',alt:'A room seen from above with a lamp, two round objects and an eye, showing light paths.',
+ talk:['Look at anything near you. Light left a lamp or the sun, bounced around the room a few times, and a little of it went into your eye. That is the whole story of seeing. Nothing more mysterious than that.','So the obvious way to make a picture with a computer is to copy nature: shoot light out of the lamp, let it bounce, and catch whatever lands in the camera. Before we try it, I want you to make a bet.'],
+ bet:'The lamp in this little room sends out 2,000 photons, and each bounces up to four times. Your pupil is a few millimetres across. About how many photons go into the eye?',opts:['Most of them, say 1,500','About one in ten, say 200','One in a hundred, or fewer'],ans:2,
+ task:'Press “Shoot 2,000 photons from the lamp”, then “Trace 25 rays from the eye”. Count the useful paths each time.',
+ aha:'Nearly all the work of shooting from the lamp is wasted. Only a handful of photons find the pupil, and in a real three-dimensional room the odds are millions to one. So we run the film backwards. Every ray that leaves the eye belongs to a pixel you will see, and at each bounce we can simply ask, “is the lamp in view from here?” Physics doesn’t mind: a light path works the same in both directions.',game:'every ray-traced effect, from shadows to reflections, starts at the camera or at a point the camera can see.'},
+{id:'solve-for-t',w:'solve',t:'Hitting a sphere is solving for t',q:'How does a computer know a ray hit a ball?',lede:'One small equation decides every pixel.',alt:'A ray from point O crossing a circle, with the parabola f of t drawn below.',
+ talk:['A ray is a starting point O and a direction D. Walk a distance t along it and you are at P = O + tD. That is all a ray is: a recipe for points.','A sphere is every point at distance r from a centre C. So the ray is on the sphere when |O + tD − C|² = r². Multiply it out and you get t² + 2bt + c = 0, a parabola in t. School algebra, and it decides every pixel.','The curve under the picture is that parabola. Wherever it crosses zero, the ray is on the sphere. Each crossing sits right under its hit point.'],
+ bet:'Tilt the ray until it just grazes the sphere. What does the curve f(t) do then?',opts:['It crosses zero at two places','It touches zero at exactly one point','It stays above zero everywhere'],ans:1,
+ task:'Move the sliders until the ray just kisses the sphere. Watch b² − c as you go.',
+ aha:'When the ray kisses the sphere, the two crossings merge into one and b² − c, the discriminant, is zero. Positive means two hits, going in and coming out. Negative means a miss. A computer settles “hit or not” with one subtraction and one sign check.',game:'a hitscan shot, picking a unit with the mouse and an AI line-of-sight check all solve this same equation.'},
+{id:'float',w:'float',t:'Computers are bad at subtraction',q:'Why do faraway things flicker in big game worlds?',lede:'A perfect formula, an imperfect computer.',alt:'A magnified sphere with red and blue dots where the computer thinks the rays hit.',
+ talk:['Here is something algebra class doesn’t tell you. The formula is perfect; the computer isn’t. A GPU keeps about seven significant digits per number (that is float32) and rounds away everything else.','Now put a pebble of radius 0.2 ten thousand units down the road. In the formula, b² and c are both about a hundred million, and we subtract them to find the tiny difference that says where the pebble is. Seven digits of a hundred million leave nothing for the pebble.'],
+ bet:'The pebble is 10,000 units away, a few kilometres in a game world. How far off are the hit points the computer finds?',opts:['About 0.001% of the radius','About 1% of the radius','40% of the radius, or worse'],ans:2,
+ task:'Slide the pebble further away. Red dots come from the textbook formula, blue rings from a rewrite that never subtracts two huge numbers.',
+ aha:'Far away, the red dots leave the pebble’s surface and pile onto its middle. The algebra isn’t wrong: b² and c agreed in every digit the computer kept, so their difference came out as zero. Rearrange the sum so you never subtract two big, nearly equal numbers, and the blue rings stay on the surface.',game:'this is why open worlds move the origin to follow the player, and why faraway objects sparkle or flicker when nobody animated them.'},
+{id:'glass',w:'glass',t:'Why a window becomes a mirror',q:'Why does a window turn into a mirror?',lede:'Snell’s law, Fresnel, and light that can’t get out.',alt:'A ray meeting a flat air–glass surface, splitting into reflected and refracted rays, with a reflectance curve below.',
+ talk:['When light reaches glass, two things happen at once. Some bounces off, angle in equals angle out. The rest goes in and bends, because light is slower in glass. How much it bends is Snell’s law: n₁ sin θ₁ = n₂ sin θ₂, with n = 1 for air and 1.5 for glass.','How much bounces off is the Fresnel part, and it depends on the angle. Look straight through a window and 4% reflects. Look along it at a slant and it shines like a mirror.','Now turn it around: light already inside the glass, trying to get out.'],
+ bet:'Light inside glass heads for the surface at 60° from straight-on. What happens?',opts:['Most of it escapes into the air, bent','It escapes, bent the other way','None of it escapes: the surface is a perfect mirror'],ans:2,
+ task:'Switch to “Light starts in glass” and tilt the ray past 40°.',
+ aha:'Beyond 41.8°, the critical angle, Snell’s law asks for a sine bigger than 1. There is no such angle, so the light can’t leave and all of it reflects: total internal reflection. It only happens going from slow to fast, glass to air, never air to glass. It is how optical fibres carry light round corners, and why diamonds sparkle.',game:'Fresnel is why a lake mirrors the mountains near the horizon but shows the riverbed at your feet. Get it right and water, glass and car paint look real without an artist faking it.'},
+{id:'cosine',w:'cosine',t:'Why slanted light is weaker',q:'Why is evening sunlight weaker?',lede:'The cosine hiding in every lighting equation.',alt:'A torch beam falling on a board that tilts, with a meter of light per bit of board.',
+ talk:['Shine a torch straight down on a table, then tilt the table. The beam carries the same light either way. Tilted, though, the same light is smeared over a longer patch, so each bit of table gets less.','That is all the famous cos θ in lighting is: bookkeeping for smearing. It is why noon is hotter than evening, and why winter is cold.'],
+ bet:'Tilt the board to 60°. Each bit of the board gets what share of the light it got face-on?',opts:['About 87%','Exactly half','About a quarter'],ans:1,
+ task:'Tilt the board and watch the nine photon dots: same number, longer patch.',
+ aha:'At 60° the patch is exactly twice as long, so each bit gets half: cos 60° = ½. Nobody invented that; it falls out of geometry. That cosine sits inside the rendering equation, and it is also the trick for choosing random directions cleverly.',game:'this is the oldest lighting rule there is (Lambert, 1760). Every shader that computes “N dot L” is doing exactly this.'},
+{id:'dice',w:'dice',t:'Rolling dice to see',q:'How can random guesses give an exact answer?',lede:'Monte Carlo: answering an integral by guessing at random.',alt:'A spot on a floor shooting random rays at a half circle of sky with a window, beside a noise chart.',
+ talk:['To know how bright a spot on the floor is, you would have to add up the light from every direction above it. Infinitely many directions. That is an integral, and for a real room nobody can do it with a pencil.','So we cheat, beautifully. Pick some directions at random, see what each one sees, and average. It is an opinion poll for light. The poll is right on average; with few people asked, it is noisy.','The question every pollster cares about: how many to ask?'],
+ bet:'To cut the noise in half, how many times as many random rays do you need?',opts:['Twice as many','Four times as many','Ten times as many'],ans:1,
+ task:'Shoot some rays and watch the estimate wobble around the truth. Then run the noise experiment.',
+ aha:'Noise shrinks like 1/√N: half the noise costs four times the rays, and ten times less noise costs a hundred times the rays. The average is right from the start (unbiased); it is the wobble that is expensive. That wobble is the speckle in a path-traced picture.',game:'a frame can afford about one path per pixel, so games reuse samples from neighbouring pixels and earlier frames (ReSTIR) and then denoise.'},
+{id:'picture',w:'tracer',t:'Watch a picture appear',q:'What does a path tracer actually do?',lede:'A real path tracer, running in your browser right now.',alt:'A live path-traced image of a matte red ball between a glass ball and a gold metal ball on a yellow-green ground.',
+ talk:['Now put it together. For every pixel, shoot a ray from the eye and find what it hits (chapter 2). The material picks where it goes next: matte surfaces scatter it at random, metal reflects it, glass bends or reflects it (chapter 4). Multiply in the surface colour, keep bouncing, and when the ray escapes to the sky, that is the light it found.','Once per pixel gives a noisy picture; average many passes and it settles (chapter 6). One last step before the screen: the numbers are physical light, but a monitor expects them encoded as sRGB, roughly a square root.'],
+ bet:'Switch off the display encoding. The picture will look…',opts:['Washed out and grey','Darker, with deeper shadows','No different'],ans:1,
+ task:'Let it run for a few seconds. Try 1 bounce, then “no cap”. Then switch the display encoding to “none”.',
+ aha:'Without the encoding the picture gets darker, not washed out: a pixel worth half the light shows at about 22% brightness. Washed out means you encoded twice. Notice what one bounce took away, too: the glass ball went dark and the metal lost its reflections, because those need light that bounced more than once.',game:'engines render in linear light, then tone-map and encode for the display as the very last step of the frame.'},
+{id:'furnace',w:'furnace',t:'Where did the light go?',q:'Why do snowy scenes come out grey?',lede:'Testing a renderer against an answer you can do in your head.',alt:'Bars showing the light added by each bounce, filled up to the bounce cap and hollow beyond it.',
+ talk:['A habit worth more than any formula: test your program on a case where you already know the answer. Stand inside a closed room whose walls glow with brightness 1 and reflect a fraction ρ (the albedo) of the light that hits them.','Your eye sees the glow, 1, plus the glow reflected once, ρ, plus twice, ρ², and on forever. Add up 1 + ρ + ρ² + … and you get exactly 1/(1 − ρ). No computer needed.','Many renderers stop after a fixed number of bounces, say 16, to save time. Harmless?'],
+ bet:'A snowy scene: albedo 0.95, capped at 16 bounces. How much of the light goes missing?',opts:['About 1%','About 10%','More than 40%'],ans:2,
+ task:'Push the albedo up toward snow, 0.9 and above, and watch the hollow bars: that is light the cap throws away. Then try the simulation.',
+ aha:'With a 16-bounce cap the room comes out short by ρ¹⁶: harmless for dark rooms, 44% missing for snow at 0.95. The fix is Russian roulette: after each bounce, flip a coin weighted by the albedo to decide whether to keep going, and give the survivors more weight. Paths still end, yet the average is exactly right.',game:'snowfields, white interiors and clouds are exactly where a bounce cap turns things grey, and an artist ends up “fixing” it by turning up the lights.'},
+{id:'boxes',w:'boxes',t:'Boxes around boxes',q:'How do games trace millions of triangles?',lede:'How a scene with millions of objects gets traced at all.',alt:'Many small circles and an eye with a red ray, with the blue boxes the ray opens drawn around them.',
+ talk:['Our tracer tests every ray against every object. Seventy objects: fine. A game level with ten million triangles: hopeless.','The trick is simple: put a box around each pair of objects, boxes around pairs of boxes, and so on up to one box around everything. If the ray misses a box, skip everything inside it. That tree is a bounding volume hierarchy, a BVH.','The blue boxes are the ones this ray had to open. Now the real question: what happens when the world gets bigger?'],
+ bet:'Make the scene a hundred times bigger: 70 circles become 7,000. With the tree, tests per ray will…',opts:['Grow about 100×, like brute force','Grow about 10×','Grow by less than 2×'],ans:2,
+ task:'Measure all three sizes, 70, 700 and 7,000 circles, and compare the columns in the table. Swing the aim to see which boxes a ray opens.',
+ aha:'Each level of the tree halves the candidates, so a hundred times more objects only adds about seven levels: the cost grows like the logarithm of the scene size, not the size itself. That is the difference between impossible and real-time. A tree can still be built badly: in the course’s 3D scene, Lab 5 measured one giant ground sphere making a simple median-split tree do 70% more work, which a smarter build (the surface area heuristic) avoids.',game:'every ray-traced game walks a BVH like this, millions of triangles deep, and the RT cores in an RTX card do the walking in hardware.'},
+{id:'frame',w:null,t:'You just built a game frame',q:'How does it all fit in 16 milliseconds?',lede:'Where each chapter lives inside a real-time ray-traced game.',
+ talk:['Step back. A ray-traced game frame gets about 16 milliseconds. It rasterises what the camera sees directly, traces about one path per pixel for shadows, reflections and bounce light, borrows samples from neighbours and earlier frames, removes the noise, and encodes the result for your monitor.','You have now seen every piece of that working, and, more important, you have tested it. That habit is the real lesson: if you can’t check it against something you already know, you don’t understand it yet.']}
+];
+const STAGES=[['Raster','Draw what the camera sees directly: positions, normals, materials.',[]],['Trace','About one path per pixel. Solve for t, bounce off materials, walk a BVH on RT cores.',[1,2,3,4,5,8,9]],['Reuse','Borrow good samples from neighbours and earlier frames, because noise falls only as 1/√N.',[6]],['Denoise','Remove what is left of the Monte Carlo speckle, then upscale.',[6,7]],['Display','Tone-map and encode sRGB: the last line of the frame.',[7]]];
+
+/* ---------- views ---------- */
+const app=$('#app'),rail=$('#rail');let cur=null;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function drawRail(idx){rail.innerHTML=CH.map((c,i)=>'<li><a href="#'+c.id+'" title="'+esc(c.t)+'" aria-label="Chapter '+(i+1)+': '+esc(c.t)+(S.done[c.id]?' (done)':'')+'" class="'+(S.done[c.id]?'done':'')+'"'+(i===idx?' aria-current="page"':'')+'>'+(i+1)+'</a></li>').join('')}
+const HERO='<svg viewBox="0 0 1200 380" role="img" aria-label="A ray leaves an eye, passes through one pixel of a screen, bounces off a glass ball and a red ball, and reaches a lamp."><defs><radialGradient id="hb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd2d5"/><stop offset="1" stop-color="#c1121f"/></radialGradient><radialGradient id="hg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8db8e0"/></radialGradient><radialGradient id="hl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf6b"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="380" fill="var(--panel)"/><rect y="300" width="1200" height="80" fill="var(--glass)"/><ellipse cx="820" cy="302" rx="120" ry="14" fill="#10131a" opacity=".12"/><ellipse cx="560" cy="304" rx="80" ry="10" fill="#10131a" opacity=".1"/><circle cx="1080" cy="80" r="90" fill="url(#hl)"/><circle cx="1080" cy="80" r="22" fill="#ffb627"/><g stroke="var(--line)" stroke-width="2" fill="var(--bg)"><path d="M250 70 L330 95 L330 285 L250 310 Z"/></g><g stroke="var(--line)" stroke-width="1">'+[...Array(7)].map((_,i)=>'<line x1="'+(250+i*80/7)+'" y1="'+(70+i*25/7)+'" x2="'+(250+i*80/7)+'" y2="'+(310-i*25/7)+'"/>').join('')+[...Array(9)].map((_,i)=>'<line x1="250" y1="'+(70+i*240/9)+'" x2="330" y2="'+(95+i*190/9)+'"/>').join('')+'</g><path d="M60 190 Q100 160 140 190 Q100 220 60 190 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cx="100" cy="190" r="13" fill="var(--blue)"/><circle cx="100" cy="190" r="6" fill="var(--ink)"/><circle cx="560" cy="234" r="72" fill="url(#hg)" stroke="#0b4f8a" stroke-width="2" opacity=".95"/><circle cx="820" cy="190" r="112" fill="url(#hb)"/><polyline points="140,190 292,178 503,190 560,165 735,120 1060,92" fill="none" stroke="var(--red)" stroke-width="5" stroke-linejoin="round"/><rect x="283" y="168" width="18" height="20" fill="var(--red)" opacity=".85"/><g fill="var(--bg)" stroke="var(--red)" stroke-width="3"><circle cx="503" cy="190" r="7"/><circle cx="735" cy="120" r="7"/></g></svg>';
+function cover(){setView('x');drawRail(-1);const n=CH.findIndex(c=>!S.done[c.id]),nx=n<0?0:n,started=Object.keys(S.done).length>0;
+ app.innerHTML='<div class="cover"><h1>Following the Light</h1><p class="lede">Ten short experiments that take you from “how do we see anything?” to how a game draws a ray-traced frame in 16 milliseconds. In every chapter you bet on an answer first, then you find out. Being wrong is the fun part: that is where the “aha” lives.</p><div class="hero">'+HERO+'</div><div class="start"><a class="go" href="#'+CH[nx].id+'">'+(started?'Continue with chapter '+(nx+1):'Start with chapter 1')+'</a>'+(started?'<button class="reset" type="button" id="reset">Forget my progress</button>':'')+'</div><ol class="toc">'+CH.map((c,i)=>'<li><a href="#'+c.id+'"><span class="n">'+(i+1)+'</span><span><b>'+esc(c.t)+'</b><span class="q">'+esc(c.q)+'</span></span><span class="ok">'+(S.done[c.id]?'done':'')+'</span></a></li>').join('')+'</ol><h2 class="band-h">The rest of the course</h2><ul class="more"><li><a href="#lecture"><b>The lecture</b><span>23 slides with speaker notes and timings, for a 75-minute class</span></a></li><li><a href="#notes"><b>Course notes</b><span>Six lessons, from the GPU and the ray–sphere test to RT cores</span></a></li><li><a href="#labs"><b>Python labs</b><span>Six labs that run in your browser, with code you can edit and rerun</span></a></li></ul><p class="note" style="margin-top:28px">Companion to the course “Ray Tracing on RTX with CUDA”. Every number in the experiments is computed live in your browser.</p></div>';
+ const r=$('#reset');if(r)r.onclick=()=>{S={done:{},guess:{}};save();cover()};window.scrollTo(0,0)}
+function show(i){setView('x');const ch=CH[i];drawRail(i);const g=S.guess[ch.id],hasBet=ch.opts!==undefined;
+ const prev=i>0?'<a href="#'+CH[i-1].id+'">← '+esc(CH[i-1].t)+'</a>':'<a href="#">← All chapters</a>',next=i<CH.length-1?'<a class="next'+(S.done[ch.id]?' ready':'')+'" id="next" href="#'+CH[i+1].id+'">Next: '+esc(CH[i+1].t)+' →</a>':'<a class="next" href="#">Back to all chapters</a>';
+ app.innerHTML='<article class="chap"><div class="left"><header class="head"><p class="kicker">Chapter '+(i+1)+' of '+CH.length+'</p><h1>'+esc(ch.t)+'</h1><p>'+esc(ch.lede)+'</p></header><div class="talk">'+ch.talk.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>'+
+ (hasBet?'<section class="card pred" aria-labelledby="bet-h"><h2 id="bet-h">Your bet</h2><p>'+esc(ch.bet)+'</p><div class="opts">'+ch.opts.map((o,j)=>'<button type="button" class="opt" data-j="'+j+'" aria-pressed="'+(g===j)+'">'+esc(o)+'</button>').join('')+'</div><p class="note" id="bet-note">'+(g===undefined?'Pick one before you touch the experiment. No peeking.':'Bet placed. Now let’s see what nature says.')+'</p></section><section class="card task" id="task"'+(g===undefined?' hidden':'')+'><h2>Try it</h2><p>'+esc(ch.task)+'</p></section><section class="card aha" id="aha" hidden aria-live="polite"></section>':'<section class="card aha show" id="aha"><h2>Where to go from here</h2><p>The <a href="#labs">Python labs</a> repeat every experiment here at full scale, on the same scenes as the CUDA course, and they run right in this browser. <a href="#notes">The course notes</a> explain each step, and <a href="#lecture">the lecture</a> puts it all in 75 minutes.</p><p>Then pick the chapter that surprised you most and break its experiment on purpose: change one number, predict, and run it again.</p></section>')+
+ '</div><div class="stage">'+(ch.w?'<div class="fig"><canvas role="img" aria-label="'+esc(ch.alt)+'"></canvas><div class="veil"'+(g===undefined?'':' hidden')+'>Place your bet first</div></div><div class="ctl"></div><div class="read" aria-live="polite"></div>':'<ol class="pipe">'+STAGES.map((s,j)=>'<li><span class="k">'+(j+1)+'</span><span><b>'+s[0]+'</b><span>'+esc(s[1])+(s[2].length?' Chapters '+s[2].map(n=>'<a href="#'+CH[n-1].id+'">'+n+'</a>').join(', ')+'.':'')+'</span></span></li>').join('')+'</ol>')+'</div><nav class="pager" aria-label="Chapter navigation">'+prev+next+'</nav></article>';
+ window.scrollTo(0,0);
+ if(!ch.w){if(!S.done[ch.id]){S.done[ch.id]=true;save();drawRail(i)}return}
+ const fig=$('.fig'),cv=$('canvas',fig),g2=cv.getContext('2d'),kit={g:g2,W:0,H:0},fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);kit.W=r.width;kit.H=r.height;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));g2.setTransform(d,0,0,d,0,0)};
+ let shown=false;
+ const done=(extra)=>{if(shown)return;shown=true;const a=$('#aha');if(!a)return;const gj=S.guess[ch.id];a.innerHTML='<h2>Aha</h2><p class="verdict">'+(gj===undefined?'':gj===ch.ans?'Your bet was right: '+esc(ch.opts[ch.ans].toLowerCase())+'.':'You bet “'+esc(ch.opts[gj])+'”. Nature says: '+esc(ch.opts[ch.ans].toLowerCase())+'.')+'</p>'+(extra?'<p>'+esc(extra)+'</p>':'')+'<p>'+esc(ch.aha)+'</p><p><b>In a game:</b> '+esc(ch.game)+'</p>'+deepLinks(ch.id);a.hidden=false;a.classList.add('show');if(!S.done[ch.id]){S.done[ch.id]=true;save();drawRail(i)}const nx=$('#next');if(nx)nx.classList.add('ready')};
+ fit();const w=W[ch.w](kit,$('.ctl'),$('.read'),done);cur=w;w.draw();
+ const ro=new ResizeObserver(()=>{fit();w.draw()});ro.observe(fig);const st=w.stop;w.stop=()=>{ro.disconnect();if(st)st()};
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;S.guess[ch.id]=j;save();document.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#bet-note').textContent='Bet placed. Now let’s see what nature says.';$('#task').hidden=false;$('.veil').hidden=true})}
+/* ---------- course materials: lecture, notes, labs ---------- */
+const DEEP={backwards:[2,'ray'],'solve-for-t':[2,'sphere'],float:[2,'precision'],glass:[4,'optics'],cosine:[3,'rendering-eq'],dice:[3,'monte-carlo'],picture:[3,'gamma'],furnace:[3,'furnace'],boxes:[5,'bvh'],frame:[6,'game-frame']};
+const deepLinks=id=>{const d=DEEP[id];return d?'<p class="deep">Go deeper: <a href="#notes-'+d[0]+'">Lesson '+d[0]+'</a> · <a href="#lab-'+d[0]+'">Lab '+d[0]+' in Python</a> · <a href="#slide-'+d[1]+'">the lecture slide</a></p>':''};
+const DATA={},tabsEl=$('#tabs'),LOADING='<p class="note">Loading…</p>';let view='',navTok=0,lec=null,PYW=null;
+async function load(n){if(!DATA[n]){const r=await fetch('content/'+n+'.json');if(!r.ok)throw new Error('HTTP '+r.status);DATA[n]=await r.json()}return DATA[n]}
+function setView(v){if(cur&&cur.stop)cur.stop();cur=null;lec=null;view=v;navTok++;tabsEl.querySelectorAll('a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});rail.hidden=v!=='x'}
+function fail(e){app.innerHTML='<p>Could not load the course files ('+esc(e.message||e)+'). Reload the page to try again.</p>'}
+function copyBtn(get){const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.onclick=async()=>{try{await navigator.clipboard.writeText(get());b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1800)};return b}
+function decorate(root){root.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('scroll'))return;const w=document.createElement('div');w.className='scroll';t.before(w);w.appendChild(t)});root.querySelectorAll('pre').forEach(p=>{const w=document.createElement('div');w.className='codewrap';p.before(w);w.appendChild(p);w.appendChild(copyBtn(()=>p.textContent))})}
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function lecture(key){
+ if(view==='lec'&&lec){lec.go(key,true);window.scrollTo(0,0);return}
+ setView('lec');const tok=navTok;app.innerHTML=LOADING;let D;try{D=await load('slides')}catch(e){return fail(e)}if(tok!==navTok)return;
+ for(const h of D.fonts)if(![...document.querySelectorAll('link')].some(l=>l.href===h)){const l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.appendChild(l)}
+ const SL=D.slides,N=SL.length;let part='';
+ app.innerHTML='<div class="lec"><p class="kicker">Lecture · 75 minutes · '+N+' slides · for the instructor and for review</p><h1>'+esc(D.title)+'</h1><div class="lec-grid"><div><div class="strip" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Lecture slides. Use the arrow keys to move."></div><div class="deckbar"><span class="count" id="sc"></span><button class="act" id="sp" type="button" aria-label="Previous slide">←</button><button class="act" id="sx" type="button" aria-label="Next slide">→</button></div></div><section class="card snotes" aria-live="polite"><p class="kicker" id="st"></p><h2 id="sh"></h2><div id="sn"></div></section></div><h2 class="band-h">Running order</h2><ol class="order">'+SL.map((s,i)=>{const h=s.part!==part?'<li class="part">'+esc(s.part)+'</li>':'';part=s.part;return h+'<li><a href="#slide-'+esc(s.id)+'"><span class="t">'+esc(s.time.split('–')[0])+'</span><span>'+esc(s.title)+'</span></a></li>'}).join('')+'</ol></div>';
+ const strip=$('.strip');
+ SL.forEach((s,i)=>{const d=document.createElement('div');d.className='sf';d.setAttribute('role','group');d.setAttribute('aria-roledescription','slide');d.setAttribute('aria-label',(i+1)+' of '+N+': '+s.title);d.attachShadow({mode:'open'}).innerHTML='<style>'+D.css+'</style>'+s.html;strip.appendChild(d)});
+ let si=-1,tm;
+ function upd(){const s=SL[si];$('#sc').textContent='Slide '+(si+1)+' of '+N;$('#st').textContent=(s.time?s.time+' · ':'')+s.part;$('#sh').textContent=s.title;$('#sn').innerHTML='<p>'+s.notes+'</p>';$('#sp').disabled=si===0;$('#sx').disabled=si===N-1;
+  app.querySelectorAll('.order a').forEach((a,j)=>a.setAttribute('aria-current',j===si));try{history.replaceState(null,'','#slide-'+s.id)}catch(e){}}
+ function go(k,smooth){let i=typeof k==='number'?k:SL.findIndex(s=>s.id===k);i=Math.max(0,Math.min(N-1,i));const ch=i!==si;si=i;strip.scrollTo({left:i*strip.clientWidth,behavior:smooth&&!reduced()?'smooth':'auto'});if(ch)upd()}
+ strip.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const i=Math.round(strip.scrollLeft/strip.clientWidth);if(i!==si&&i>=0&&i<N){si=i;upd()}},90)});
+ $('#sp').onclick=()=>go(si-1,true);$('#sx').onclick=()=>go(si+1,true);
+ const ro=new ResizeObserver(()=>{strip.style.setProperty('--k',strip.clientWidth/1920);strip.scrollLeft=si*strip.clientWidth});ro.observe(strip);
+ lec={go,at:()=>si};cur={stop(){ro.disconnect()}};go(key,false);window.scrollTo(0,0)}
+addEventListener('keydown',e=>{if(view!=='lec'||!lec||e.altKey||e.ctrlKey||e.metaKey)return;if(e.target.closest&&e.target.closest('input,textarea,select'))return;const k=e.key,d=k==='ArrowRight'||k==='PageDown'?1:k==='ArrowLeft'||k==='PageUp'?-1:0;if(d){e.preventDefault();lec.go(lec.at()+d,true)}});
+
+async function notesView(n){
+ setView('notes');const tok=navTok;app.innerHTML=LOADING;let D;try{D=await load('notes')}catch(e){return fail(e)}if(tok!==navTok)return;
+ const i=Math.max(0,D.findIndex(x=>x.n===n)),L=D[i];
+ const prev=i>0?'<a href="#notes-'+D[i-1].n+'">← Lesson '+D[i-1].n+'</a>':'<a href="#lecture">← The lecture</a>',next=i<D.length-1?'<a class="next" href="#notes-'+D[i+1].n+'">Next: Lesson '+D[i+1].n+' →</a>':'<a class="next" href="#labs">Next: the labs →</a>';
+ app.innerHTML='<div class="doc"><nav class="side" aria-label="Lessons"><p class="kicker">Course notes</p><ol>'+D.map(x=>'<li><a href="#notes-'+x.n+'" title="Lesson '+x.n+': '+esc(x.title)+'"'+(x===L?' aria-current="page"':'')+'><span class="n">'+x.n+'</span><span class="lt">'+esc(x.title)+'</span></a></li>').join('')+'</ol></nav><article><p class="kicker">Lesson '+L.n+' of '+D.length+' · companion: <a href="#lab-'+L.n+'">Lab '+L.n+' in Python</a></p><h1>'+esc(L.title)+'</h1><div class="prose">'+L.html+'</div><nav class="pager" aria-label="Lesson navigation">'+prev+next+'</nav></article></div>';
+ const pr=$('.prose');decorate(pr);window.scrollTo(0,0);if(pr.textContent.includes("$"))loadKatex().then(()=>{if(pr.isConnected)window.renderMathInElement(pr,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}).catch(()=>{})}
+let KX=null;const KB='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/';
+const addScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+function loadKatex(){if(!KX){const l=document.createElement('link');l.rel='stylesheet';l.href=KB+'katex.min.css';document.head.appendChild(l);KX=addScript(KB+'katex.min.js').then(()=>addScript(KB+'contrib/auto-render.min.js'))}return KX}
+
+let LS={};try{LS=JSON.parse(localStorage.getItem('ftl-labs-v1'))||{}}catch(e){}LS.src=LS.src||{};LS.ran=LS.ran||{};
+const saveLS=()=>{try{localStorage.setItem('ftl-labs-v1',JSON.stringify(LS))}catch(e){}};
+const SECS={1:3,2:2,3:40,4:45,5:20,6:40},labName=l=>l.lesson.replace(/^\d+\.\s*/,'');
+async function labsHome(){
+ setView('labs');const tok=navTok;app.innerHTML=LOADING;let D;try{D=await load('labs')}catch(e){return fail(e)}if(tok!==navTok)return;
+ app.innerHTML='<div class="lab"><p class="kicker">Python labs</p><h1>Measure what the lessons claim</h1><div class="prose">'+D.intro+'</div><ol class="toc">'+D.labs.map(l=>'<li><a href="#lab-'+l.n+'"><span class="n">'+l.n+'</span><span><b>'+labName(l)+'</b><span class="q">'+l.headline+'</span></span><span class="ok">'+(LS.ran[l.n]?'ran':'')+'</span></a></li>').join('')+'</ol><div class="cards2"><section class="card"><h2>How to work through a lab</h2>'+D.how+'</section><section class="card"><h2>Why NumPy maps onto CUDA</h2>'+D.why+'</section></div><section class="card"><h2>Grading suggestion</h2>'+D.grading+'</section><p class="note" style="margin-top:22px">Each lab runs here in your browser with Pyodide, Python compiled to WebAssembly. To run them on your own machine instead:</p><pre>pip install numpy pillow\npython labs/run_all.py</pre></div>';
+ decorate(app);window.scrollTo(0,0)}
+const fmtOut=t=>esc(t).replace(/\[PASS\]/g,'<b class="pass">[PASS]</b>').replace(/\[FAIL\]/g,'<b class="fail">[FAIL]</b>');
+async function labView(n){
+ setView('labs');const tok=navTok;app.innerHTML=LOADING;let D;try{D=await load('labs')}catch(e){return fail(e)}if(tok!==navTok)return;
+ const L=D.labs.find(x=>x.n===n);if(!L)return labsHome();const mod=L.file.replace(/\.py$/,''),i=D.labs.indexOf(L);
+ const prev=i>0?'<a href="#lab-'+(n-1)+'">← Lab '+(n-1)+'</a>':'<a href="#labs">← All labs</a>',next=i<D.labs.length-1?'<a class="next" href="#lab-'+(n+1)+'">Next: Lab '+(n+1)+' →</a>':'<a class="next" href="#labs">Back to all labs</a>';
+ app.innerHTML='<div class="lab"><p class="kicker">Lab '+n+' of '+D.labs.length+' · read first: <a href="#notes-'+n+'">Lesson '+n+'</a></p><h1>Lab '+n+': '+labName(L)+'</h1><p class="lede">'+L.headline+'</p><p class="note">Experiments: '+L.experiments+'.</p>'+
+ '<section class="card pred"><h2>Before you run it</h2><p>Read the docstring at the top of the code and write down what you expect each experiment to show. Then run it, and for every <code>[PASS]</code> or <code>[FAIL]</code> explain the number in your own words. Change a constant in the code and run it again: your edits are kept in this browser.</p></section>'+
+ '<div class="runbar"><button class="go" id="run" type="button">Run in your browser</button><button class="act" id="stop" type="button" hidden>Stop</button><span class="status" id="status" aria-live="polite">Below: a recorded run. Running it here takes about '+SECS[n]+' s; the first run also downloads Python for the browser, about 12 MB.</span></div>'+
+ '<div class="bench"><section><h2 class="sub">Output <span class="note" id="olab">recorded run</span></h2><pre class="term" id="term" tabindex="0"></pre><div class="shots" id="shots"></div></section><section><h2 class="sub">Code <span class="note" id="edn"></span></h2><textarea class="ed" id="ed" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Python source of '+esc(L.file)+'"></textarea><div class="runbar"><button class="act" id="cp" type="button">Copy code</button><button class="act" id="rs" type="button">Reset to original</button></div></section></div>'+
+ (L.exercises.length?'<section class="card"><h2>Exercises</h2><ol>'+L.exercises.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>':'')+'<nav class="pager" aria-label="Lab navigation">'+prev+next+'</nav></div>';
+ const term=$('#term'),shots=$('#shots'),st=$('#status'),ed=$('#ed'),run=$('#run'),stop=$('#stop'),edn=$('#edn');let urls=[],running=false,clock=null,msg='',t0=0,out='';
+ const shot=(name,src)=>{const f=document.createElement('figure');f.innerHTML='<img alt="Image written by the lab: '+esc(name)+'"><figcaption>'+esc(name)+'</figcaption>';f.firstChild.src=src;shots.appendChild(f)};
+ const paint=()=>{term.innerHTML=fmtOut(out)};
+ const showEd=()=>{edn.textContent=ed.value!==L.source?'your edited version':L.file};
+ out=L.output;paint();L.images.forEach(f=>shot(f,'img/'+f));ed.value=LS.src[n]||L.source;showEd();
+ let sv;ed.addEventListener('input',()=>{clearTimeout(sv);sv=setTimeout(()=>{if(ed.value===L.source)delete LS.src[n];else LS.src[n]=ed.value;saveLS();showEd()},400)});
+ ed.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ed.setRangeText('    ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
+ $('#rs').onclick=()=>{ed.value=L.source;delete LS.src[n];saveLS();showEd()};
+ const cpb=$('#cp');cpb.onclick=async()=>{try{await navigator.clipboard.writeText(ed.value);cpb.textContent='Copied'}catch(e){ed.select();cpb.textContent='Selected: press Ctrl+C'}setTimeout(()=>cpb.textContent='Copy code',1800)};
+ const tick=()=>{st.textContent=msg+' '+Math.round((performance.now()-t0)/1000)+' s'};
+ const finish=(m)=>{running=false;clearInterval(clock);run.disabled=false;run.textContent='Run again';stop.hidden=true;st.textContent=m};
+ const kill=()=>{if(PYW){PYW.terminate();PYW=null}};
+ run.onclick=()=>{if(running)return;running=true;out='';paint();shots.innerHTML='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#olab').textContent='your run';run.disabled=true;stop.hidden=false;t0=performance.now();msg='Starting Python…';tick();clock=setInterval(tick,1000);
+  const files={'rtlab.py':D.rtlab};for(const l of D.labs)files[l.file]=LS.src[l.n]||l.source;files[L.file]=ed.value;
+  try{if(!PYW)PYW=new Worker('labworker.js')}catch(e){finish('This browser could not start Python here ('+e.message+'). Run the lab on your own machine with the commands on the Labs page.');return}
+  PYW.onmessage=e=>{const m=e.data;if(m.k==='status'){msg=m.s;tick()}else if(m.k==='out'){out+=m.s+'\n';paint();term.scrollTop=term.scrollHeight}else if(m.k==='img'){const u=URL.createObjectURL(new Blob([m.bytes],{type:'image/png'}));urls.push(u);shot(m.name,u)}else if(m.k==='done'){LS.ran[n]=true;saveLS();finish('Done in '+Math.round((performance.now()-t0)/1000)+' s. Every number above was computed in your browser.')}else if(m.k==='error'){out+='\n'+m.s+'\n';paint();term.scrollTop=term.scrollHeight;finish('Python stopped with an error: see the end of the output.')}};
+  PYW.onerror=e=>{e.preventDefault&&e.preventDefault();kill();finish('Python could not start in this browser'+(e.message?' ('+e.message+')':'')+'. Run the lab on your own machine with the commands on the Labs page.')};
+  PYW.postMessage({mod,files})};
+ stop.onclick=()=>{kill();out+='\n[stopped]\n';paint();finish('Stopped. Python will reload on the next run.')};
+ cur={stop(){if(running)kill();clearInterval(clock)}};window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(h==='lecture'||h.startsWith('slide-'))return lecture(h==='lecture'?'':h.slice(6));if(h==='notes'||/^notes-\d$/.test(h))return notesView(+h.slice(6)||1);if(h==='labs')return labsHome();if(/^lab-\d$/.test(h))return labView(+h.slice(4));const i=CH.findIndex(c=>c.id===h);i<0?cover():show(i)}
+const themeObs=new MutationObserver(()=>{if(cur)cur.draw()});themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',()=>{if(cur)cur.draw()});
+function start(data){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}const src=(data&&data.done)?data:saved;if(src&&src.done)S={done:src.done||{},guess:src.guess||{}};window.claude?.hot?.snapshot?.(()=>S);addEventListener('hashchange',route);route()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

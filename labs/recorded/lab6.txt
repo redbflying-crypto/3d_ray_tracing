@@ -1,0 +1,38 @@
+
+==============================================================================
+6.1  Cracks: rays aimed exactly at the edge two triangles share (float32)
+==============================================================================
+  Möller–Trumbore : fell through the crack  1.558% | hit both triangles  7.50%
+  [PASS] Möller–Trumbore in float32 lets rays through shared edges
+  watertight      : fell through the crack  0.000% | hit both triangles  0.00%
+  [PASS] watertight test: no ray leaks through a shared edge
+  A leaking edge is a "sparkle" of background through a closed mesh and,
+  worse, a light leak in a path tracer. Hardware traversal is designed to be
+  watertight and conservative; NVIDIA has not published the RT core's exact
+  test, so lesson 6's 'Möller–Trumbore-style' is a guess — say 'watertight'.
+
+==============================================================================
+6.2  How many triangles make a sphere?
+==============================================================================
+  level | triangles | silhouette disagreement | max depth error (r = 1) | bytes for 477 spheres*
+      0 |        20 |                  15.57% |                  0.6857 |      0.3 MiB
+      1 |        80 |                   5.10% |                  0.4852 |      1.3 MiB
+      2 |       320 |                   1.34% |                  0.1441 |      5.2 MiB
+      3 |      1280 |                   0.34% |                  0.1024 |     21.0 MiB
+      4 |      5120 |                   0.10% |                  0.0396 |     83.8 MiB
+  * triangle soup, float32, before the BVH itself (typically 1-2x more).
+  [PASS] even 1,280 triangles per sphere leave a visible depth/normal error
+  Lesson 6 §6.4 says 'in OptiX you'd tessellate them'. You need not, and should
+  not: OptiX has had custom primitives (AABB in the BVH + your __intersection__
+  program — traversal still on the RT core) since 7.0, and BUILT-IN spheres
+  (OPTIX_PRIMITIVE_TYPE_SPHERE) since 7.5. The step-05 sphere test ports as-is.
+
+==============================================================================
+6.3  TLAS/BLAS: one sphere mesh, 477 instances
+==============================================================================
+  325/400 rays hit; instanced == flattened: True
+  geometry memory: flattened 5.24 MiB vs instanced 35.5 KiB (151x smaller)
+  [PASS] transforming the ray into object space gives the same hits as transforming the mesh
+  Correction to lesson 5 §5.8: BLASes are NOT 'never rebuilt' — skinned and
+  deforming meshes refit or rebuild their BLAS every frame; the TLAS over
+  instances is usually REBUILT each frame (it is small), not refit.

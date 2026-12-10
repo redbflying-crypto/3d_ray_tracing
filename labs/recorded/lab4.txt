@@ -1,0 +1,59 @@
+
+==============================================================================
+4.1  Where does total internal reflection happen?
+==============================================================================
+  air -> glass: TIR at 0 of 900 angles
+  glass -> air: TIR from 41.9 deg (asin(1/1.5) = 41.8 deg)
+  [PASS] entering the denser medium NEVER totally reflects
+  [PASS] leaving glass totally reflects beyond the critical angle
+  Lesson 4 §4.2 says TIR happens 'when entering a denser medium' — backwards.
+  The CODE (ratio * sin_t > 1 with ratio = ior on back faces) is correct.
+
+==============================================================================
+4.2  Property test of refract() — 100,000 random cases
+==============================================================================
+  max |sin_t - ratio*sin_i| = 2.0e-14,  max ||t|-1| = 6.7e-16,  max coplanarity error = 2.2e-16
+  [PASS] refract() obeys Snell's law, returns unit vectors, stays in the plane of incidence
+  [PASS] the refracted ray continues to the far side of the surface
+
+==============================================================================
+4.3  Schlick's approximation vs exact Fresnel (glass, n = 1.5)
+==============================================================================
+  angle | entering: exact  Schlick | leaving: exact  Schlick(cos_i)  Schlick(cos_t)
+      0 |         0.040    0.040 |        0.040           0.040           0.040
+     20 |         0.040    0.040 |        0.042           0.040           0.040
+     30 |         0.042    0.040 |        0.055           0.040           0.044
+     35 |         0.043    0.040 |        0.086           0.040           0.067
+     40 |         0.046    0.041 |        0.245           0.041           0.246
+     41 |         0.046    0.041 |        0.380           0.041           0.401
+     45 |         0.050    0.042 |        1.000           0.042           1.000
+     60 |         0.089    0.070 |        1.000           0.070           1.000
+     80 |         0.388    0.410 |        1.000           0.410           1.000
+  worst error when leaving glass: cos_i form 0.34, cos_t form 0.02
+  [PASS] inside the glass, Schlick must use the cosine on the LESS dense side (cos_t)
+  RTIOW (and the course) feed cos_i on both sides: reflection is underestimated
+  near the critical angle, which slightly dims the bright rim inside glass.
+
+==============================================================================
+4.4  Energy conservation in a white furnace
+==============================================================================
+  clear glass       : mean over the sphere = 1.0000  (energy-conserving -> 1.0000)
+  perfect mirror    : mean over the sphere = 1.0000  (energy-conserving -> 1.0000)
+  rough metal f=0.5 : mean over the sphere = 0.9827  (energy-conserving -> 1.0000)
+  rough metal f=1.0 : mean over the sphere = 0.9070  (energy-conserving -> 1.0000)
+  [PASS] clear glass conserves energy (it vanishes)
+  [PASS] a fuzz-0 mirror with albedo 1 vanishes
+  [PASS] fuzzy metal LOSES energy: rays scattered below the surface are 'absorbed'
+  The `return dot(scattered, n) > 0` in the metal case kills those rays, so a
+  white fuzz-1 metal reflects only ~90% — darkest at grazing angles. Physically
+  based microfacet models (GGX + energy compensation) fix this.
+
+==============================================================================
+4.5  The capstone scene, bit-exact replica of steps/04 (brute force)
+==============================================================================
+  477 spheres (1 ground + 3 heroes + 473 small)
+  [PASS] glass hero is at (0,1,0), resting on the ground — not 'at origin' (lesson 4 §4.4)
+  200x112 @ 16 spp: 950,735 ray segments x 477 spheres = 0.45 G sphere tests in 37.2 s (CPU, brute force)
+  mean segments per path = 2.65  (lesson 5 §5.3 assumes ~3)
+  -> wrote labs\out\lab4_rtiow_brute.png
+  [PASS] sky at the top is blue-white [0.74 0.84 0.98] — not 'warm golden' (§4.5)

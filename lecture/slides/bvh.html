@@ -1,0 +1,33 @@
+<section id="bvh">
+<div class="head">
+<p class="eyebrow">Part 4 · Speed</p>
+<h2>Don’t test every object: put boxes around boxes</h2>
+</div>
+<div class="row" style="align-items:start; gap:72px;">
+<div class="stage" style="width:820px; height:560px;">
+<svg width="820" height="560" viewBox="0 0 820 560" aria-label="Diagram of a bounding volume hierarchy: a root box contains a left box with three circles and a right box with three circles. A ray crosses only the left box, so the three circles in the right box are never tested.">
+<rect x="20" y="20" width="780" height="520" rx="12" fill="none" stroke="#10151F" stroke-width="4"/>
+<rect x="50" y="60" width="360" height="300" rx="10" fill="#E3EEF7" stroke="#2A6FA8" stroke-width="4"/>
+<rect x="450" y="200" width="320" height="310" rx="10" fill="#ECE8DE" stroke="#8A8F99" stroke-width="4" stroke-dasharray="10 8"/>
+<circle cx="130" cy="150" r="50" fill="#7FB8E6"/>
+<circle cx="300" cy="130" r="45" fill="#7FB8E6"/>
+<circle cx="220" cy="280" r="55" fill="#7FB8E6"/>
+<circle cx="540" cy="290" r="50" fill="#C9C4B8"/>
+<circle cx="680" cy="270" r="40" fill="#C9C4B8"/>
+<circle cx="620" cy="430" r="55" fill="#C9C4B8"/>
+<line x1="0" y1="330" x2="400" y2="23" stroke="#B86A0B" stroke-width="6"/>
+<polygon points="424,5 392,14 408,34" fill="#B86A0B"/>
+</svg>
+<p class="lbl" style="left:40px; top:480px; width:200px;">root box</p>
+<p class="lbl sky" style="left:60px; top:368px; width:340px;">tested: 1 box + 3 spheres</p>
+<p class="lbl" style="left:470px; top:154px; width:320px; color:#5B6474;">skipped: box missed</p>
+</div>
+<div class="col" style="width:772px; gap:28px;">
+<p><b>Bounding volume hierarchy (BVH):</b> a tree of axis-aligned boxes. A ray that misses a box skips everything inside it.</p>
+<p class="eq" style="font-size:32px;">Box test: clip the ray to 3 slabs (x, y, z); hit if the intervals overlap</p>
+<p>From <b>O(n)</b> tests per ray to roughly <b>O(log n)</b>: for 477 spheres, ~9 levels instead of 477 tests.</p>
+<p class="small">Prediction for the class: how many tests per camera ray will the course’s BVH need? Write a number down.</p>
+</div>
+</div>
+<aside>55:00–59:00. Draw the picture on the board as you talk. Same idea game engines use everywhere: physics broad phase, frustum culling, audio occlusion. A ray-box test is cheap: for each axis, compute where the ray enters and leaves the slab between two planes, then check the three intervals overlap. Make every student write down a prediction for the tests per ray. Most will say something near log2(477) ≈ 9, plus a few spheres. The next slide is the surprise.</aside>
+</section>

@@ -1,0 +1,70 @@
+
+==============================================================================
+3.1  Is n + random_unit_vector() cosine-weighted?
+==============================================================================
+  E[cos theta] = 0.6661   (cosine pdf predicts 2/3 = 0.6667; uniform hemisphere would give 0.5)
+  Kolmogorov-Smirnov distance of cos^2 from U(0,1): 0.0014  (1% critical value 0.0016)
+  [PASS] the distribution is EXACTLY cos/pi — not 'approximately' (lesson 3 §3.4, 03_progressive_paths.cu:194)
+  Proof: p + n + u is uniform on a unit sphere that touches the surface at p.
+  A ray from p at angle theta meets it at distance 2cos(theta), at incidence
+  theta (isosceles triangle), so dA = (2cos)^2 dw / cos = 4 cos(theta) dw.
+
+==============================================================================
+3.2  Convergence: what falls like 1/sqrt(N)?
+==============================================================================
+  N =    1 spp: std of the pixel estimate = 0.0585
+  N =    2 spp: std of the pixel estimate = 0.0416
+  N =    4 spp: std of the pixel estimate = 0.0294
+  N =    8 spp: std of the pixel estimate = 0.0208
+  N =   16 spp: std of the pixel estimate = 0.0147
+  N =   32 spp: std of the pixel estimate = 0.0105
+  N =   64 spp: std of the pixel estimate = 0.0076
+  N =  128 spp: std of the pixel estimate = 0.0056
+  N =  256 spp: std of the pixel estimate = 0.0041
+  N =  512 spp: std of the pixel estimate = 0.0030
+  fitted slope: std ~ N^-0.48, variance ~ N^-0.96  (pixel mean 0.246)
+  [PASS] standard deviation (the visible noise) ~ 1/sqrt(N)
+  [PASS] variance ~ 1/N — lesson 3 §3.5 says 'variance drops as 1/sqrt(N)': wrong quantity
+
+==============================================================================
+3.3a  White furnace: a grey sphere (albedo 0.8) under a uniform sky of 1.0
+==============================================================================
+  sphere pixels: 0.8000 (expect 0.8000)   sky pixels: 1.0000 (expect 1)
+  [PASS] diffuse BRDF and sampling pdf are consistent (energy = albedo)
+
+==============================================================================
+3.3b  Inside a glowing grey room: L = E / (1 - rho) exactly
+==============================================================================
+  Camera at the centre of a closed diffuse sphere, emission E = 1 everywhere.
+  Every bounce adds rho^k E, so the exact pixel value is E / (1 - rho).
+  rho  | exact  | MAX_BOUNCES=16 (course) | bias   | + Russian roulette | segments/path
+  0.50 |   2.00 |                   2.000 |  -0.0% |     2.001 ± 0.004 |  16.0 vs   3.3
+  0.80 |   5.00 |                   4.859 |  -2.8% |     4.991 ± 0.018 |  16.0 vs   5.6
+  0.90 |  10.00 |                   8.147 | -18.5% |     9.980 ± 0.041 |  16.0 vs  10.3
+  0.95 |  20.00 |                  11.197 | -44.0% |    19.955 ± 0.087 |  16.0 vs  20.1
+  [PASS] at albedo 0.9 the 16-bounce cut-off loses >15% of the light (lesson 3 §3.1 says 'the tail contributes almost nothing')
+  [PASS] Russian roulette is unbiased: every RR estimate is within 3 standard errors
+  Read-out: truncation bias is (rho^B). Dark scenes hide it; snow, white
+  interiors and clouds do not. Russian roulette ends paths early *and* keeps
+  the expectation exact — it is a correctness tool, not only a speed trick.
+
+==============================================================================
+3.5  Path-trace step 03's scene (aspect fixed), 320x180, 64 spp
+==============================================================================
+  3,686,400 paths, 8,365,739 ray segments in 7.9 s (NumPy on the CPU; your 2080 Ti will be ~1000x faster)
+  path length distribution: 0:36% 1:37% 2:13% 3:6% 4:2% 5:2% 6:1% 7:1%
+  -> wrote labs\out\lab3_step3_srgb.png
+  SIMT efficiency of the bounce loop with 16x2-pixel warps: 29% (megakernel) vs 100% (wavefront)
+
+==============================================================================
+3.4  Gamma: what does the monitor actually emit?
+==============================================================================
+  no encoding   : displayed mean luminance 0.276   (scene: 0.487)
+  -> wrote labs\out\lab3_step3_none.png
+  sqrt (course) : displayed mean luminance 0.456   (scene: 0.487)
+  -> wrote labs\out\lab3_step3_sqrt.png
+  sRGB          : displayed mean luminance 0.487   (scene: 0.487)
+  -> wrote labs\out\lab3_step3_srgb.png
+  [PASS] forgetting gamma makes the picture much DARKER — not 'washed-out grey' (lesson 3 §3.7)
+  (Washed-out grey is the symptom of encoding TWICE. Linear 0.5 sent
+   unencoded is shown at 0.216 of full brightness.)

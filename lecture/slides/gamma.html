@@ -1,0 +1,18 @@
+<section id="gamma">
+<div class="head">
+<p class="eyebrow">Part 3 · From physics to the monitor</p>
+<h2>The last line of code: encode for the display</h2>
+</div>
+<div class="two" style="gap:48px;">
+<div class="col" style="gap:16px;">
+<img class="fig" style="width:784px; height:441px;" src="/_blob/4135caae49fa18812aa55f57693e60a2" alt="The three-sphere test scene saved without display encoding: green, red and blue spheres on a yellow-green ground look dark and saturated">
+<p class="caption"><b>No encoding:</b> linear values sent straight to the screen. Too dark.</p>
+</div>
+<div class="col" style="gap:16px;">
+<img class="fig" style="width:784px; height:441px;" src="/_blob/369c7c97adf14513bb444deae918fa2b" alt="The same render with sRGB encoding: the spheres and ground look lighter, with soft shading">
+<p class="caption"><b>sRGB encoding:</b> the same numbers, shown as the physics intends.</p>
+</div>
+</div>
+<p class="lede">The renderer computes <span class="hl">linear</span> light. Monitors expect sRGB: linear 0.5 sent as-is lights the pixel to only <b>22%</b>. Lab 3.4 measures mean displayed luminance 0.276 instead of 0.487.</p>
+<aside>53:00–55:00. Same render, same numbers, two encodings. Ask the class which one looks right; most pick the right-hand one. Common myth (the first edition repeated it): “forgetting gamma makes images washed out”. No: it makes them darker. Washed out means you encoded twice. Game engines handle this with sRGB render targets and a final tone-mapping pass. Aside if anyone asks: the side spheres look oval because this camera has a 90° field of view; that is wide-angle perspective, not the aspect-ratio bug.</aside>
+</section>

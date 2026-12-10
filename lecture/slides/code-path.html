@@ -1,0 +1,33 @@
+<section id="code-path">
+<div class="head">
+<p class="eyebrow">Part 3 · rtlab.py</p>
+<h2>The rendering equation as a loop</h2>
+</div>
+<div class="two-wide" style="grid-template-columns: 1200px 1fr;">
+<pre class="code">thr = np.ones((n, 3))          # throughput
+rad = np.zeros((n, 3))         # radiance
+alive = np.arange(n)
+for b in range(max_bounces):
+    t, s = intersect(scene, o, d)
+    miss = s &lt; 0
+    rad[alive[miss]] += thr[miss] * sky(d[miss])  # Le: sky
+    hit = ~miss
+    p = o[hit] + t[hit, None] * d[hit]
+    nd, att, live, emit = scatter(scene, d[hit], p, s[hit], rng)
+    rad[alive[hit]] += thr[hit] * emit            # Le: lamps
+    thr_h = thr[hit] * att                  # fr·cos/p = albedo
+    if b + 1 &gt;= rr_start:                   # Russian roulette
+        q = np.clip(thr_h.max(axis=1), 0.05, 1.0)
+        live &amp;= rng.random(len(q)) &lt; q
+        thr_h /= q[:, None]
+    alive = alive[hit][live]                # compact: wavefront
+    o, d, thr = p[live], nd[live], thr_h[live]</pre>
+<div class="col" style="gap:28px;">
+<p><span class="hl">rad +=</span> is the L<i>e</i> term, met at the end of each path.</p>
+<p><span class="hl">thr *= att</span> is the integral, sampled: one direction per bounce.</p>
+<p><span class="hl">/ q</span> keeps roulette unbiased.</p>
+<p class="code-note">Abridged from radiance() in labs/rtlab.py; scatter() holds the three materials of the optics slide.</p>
+</div>
+</div>
+<aside>42:00–47:00. This is the centrepiece. Put the rendering equation slide side by side if you can. Throughput is the product of all the albedos along the path so far: how much of the light found at the end of the path reaches the camera. When the path hits the sky or a lamp, add throughput × emitted light. Each iteration is one bounce for every live ray, then the dead rays are dropped: the compaction line is the wavefront. Live demo: run python lab3_monte_carlo.py and show the image appear, then change rr_start and watch it stay the same brightness, just noisier.</aside>
+</section>

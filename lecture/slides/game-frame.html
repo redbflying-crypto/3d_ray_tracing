@@ -1,0 +1,39 @@
+<section id="game-frame" class="dark">
+<div class="head">
+<p class="eyebrow">Part 4 · Putting it together</p>
+<h2>How a ray-traced game builds one frame</h2>
+</div>
+<div class="row" style="align-items:stretch; gap:16px;">
+<div class="card rise" style="--i:0; flex:1;">
+<p class="tag">1 · Raster</p>
+<p class="small">Draw what the camera sees directly: positions, normals, materials.</p>
+</div>
+<x-shape kind="arrow-right" style="background:#F2A23A; width:40px; height:24px; align-self:center;"></x-shape>
+<div class="card rise" style="--i:1; flex:1;">
+<p class="tag">2 · Trace</p>
+<p class="small">~1 path per pixel: shadows, reflections, bounce light. BVH + RT cores.</p>
+</div>
+<x-shape kind="arrow-right" style="background:#F2A23A; width:40px; height:24px; align-self:center;"></x-shape>
+<div class="card rise" style="--i:2; flex:1;">
+<p class="tag">3 · Reuse</p>
+<p class="small">Borrow good samples from neighbours and past frames (ReSTIR).</p>
+</div>
+<x-shape kind="arrow-right" style="background:#F2A23A; width:40px; height:24px; align-self:center;"></x-shape>
+<div class="card rise" style="--i:3; flex:1;">
+<p class="tag">4 · Denoise</p>
+<p class="small">Remove Monte Carlo noise; upscale to the screen resolution.</p>
+</div>
+<x-shape kind="arrow-right" style="background:#F2A23A; width:40px; height:24px; align-self:center;"></x-shape>
+<div class="card rise" style="--i:4; flex:1;">
+<p class="tag">5 · Display</p>
+<p class="small">Tone-map and encode sRGB for the monitor.</p>
+</div>
+</div>
+<table>
+<tr><th style="width:26%">Stage</th><th style="width:74%">Where you met it today</th></tr>
+<tr><td>Trace</td><td>Ray–sphere maths, scatter(), the path loop, BVH and SAH, RT cores</td></tr>
+<tr><td>Reuse and denoise</td><td>Noise falls only as 1/√N, so games cannot simply add samples</td></tr>
+<tr><td>Display</td><td>The gamma slide: linear light must be encoded</td></tr>
+</table>
+<aside>66:00–69:00. Tie everything together. Modern ray-traced games (path-traced modes in recent titles) follow roughly this hybrid recipe; the exact stages vary by engine. The rasteriser is still the fastest way to find what the camera sees directly. Ray tracing adds the light. Because one path per pixel is very noisy (convergence slide), the frame relies on sample reuse and denoising, often with machine learning. The table is the review: every stage connects to something on today’s slides.</aside>
+</section>

@@ -1,0 +1,23 @@
+<section id="frame">
+<div class="head">
+<p class="eyebrow">Why it matters for games</p>
+<h2>A game frame is a 16.6 ms budget</h2>
+</div>
+<div class="two">
+<div class="card rise" style="--i:0">
+<p class="tag">Rasterization</p>
+<h3>Project triangles onto the screen</h3>
+<p>Asks: “which pixels does this triangle cover?” Extremely fast, but light is faked: shadow maps, screen-space reflections, baked lighting. Anything off-screen can’t be reflected.</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Ray tracing</p>
+<h3>Follow light through the scene</h3>
+<p>Asks: “what does this ray hit?” Shadows, reflections, refraction and bounce light come out of one rule. Cost: many rays per pixel, each searching the whole scene.</p>
+</div>
+</div>
+<div class="row">
+<p class="big">124 M</p>
+<p class="big-label" style="width:900px">pixels per second at 1920×1080 and 60 fps. Even one path per pixel of ~3 bounces is ~370 million rays a second — before any denoising.</p>
+</div>
+<aside>4:00–8:00. Ask the room: in a game you have played, where did a reflection “pop” or a shadow look wrong? Usually screen-space reflections disappearing when the object leaves the screen. That is the rasterization trade-off. Ray tracing solves it physically but costs rays. The arithmetic on the slide: 1920 × 1080 × 60 ≈ 124 million pixels per second. Modern games use hybrid pipelines: rasterize what the camera sees directly, ray-trace the light. We come back to that pipeline at minute 66.</aside>
+</section>

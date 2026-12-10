@@ -1,0 +1,15 @@
+<section id="render" class="dark" style="gap:32px;">
+<div class="head">
+<p class="eyebrow">Part 3 · Live demo</p>
+<h2>477 spheres, three materials, pure NumPy</h2>
+</div>
+<div class="row" style="align-items:start; gap:56px;">
+<img class="photo fade" style="--i:0; width:1120px; height:630px;" src="/_blob/c4e58e34bf0f3dedf7d0a213fd5fe37e" alt="Path-traced render of hundreds of small coloured spheres on a grey ground, with a large mirror sphere, a large glass sphere and a large brown matte sphere in the middle, under a pale sky">
+<div class="col" style="width:488px; gap:28px;">
+<div><p class="big">2.7 M</p><p class="big-label">paths: 448×252 pixels × 24 samples, up to 24 bounces with Russian roulette</p></div>
+<div><p class="big">282 s</p><p class="big-label">on a CPU with NumPy. An RTX GPU does this in well under a second.</p></div>
+<p class="small">Matte, mirror (metal) and glass from one scatter() function: the optics slide in code.</p>
+</div>
+</div>
+<aside>47:00–50:00. Show the image and point out the physics students now recognise: soft contact shadows under small spheres (matte bounces), the reflected world in the big mirror sphere, the inverted view through the glass sphere (refraction), and the glass edges turning reflective (Fresnel). The noise is Monte Carlo variance at 24 samples per pixel. Rendered with labs/rtlab.py, scene_rtiow(), the same scene as the CUDA course’s capstone, in 282 seconds. Ask: how many rays per second is that? About 10,000 paths per second. A game needs about 100 million. That gap is part 4.</aside>
+</section>

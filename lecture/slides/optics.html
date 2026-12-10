@@ -1,0 +1,25 @@
+<section id="optics">
+<div class="head">
+<p class="eyebrow">Part 2 · Physics</p>
+<h2>At a surface, light reflects, refracts, or both</h2>
+</div>
+<div class="three">
+<div class="card rise" style="--i:0">
+<p class="tag">Reflection</p>
+<p class="eq" style="font-size:28px; padding:16px 20px;">R = V − 2(V·n)n</p>
+<p>Angle in equals angle out. Add a random nudge (“fuzz”) for brushed metal.</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Refraction · Snell</p>
+<p class="eq" style="font-size:28px; padding:16px 20px;">η₁ sin θ₁ = η₂ sin θ₂</p>
+<p>Total internal reflection happens only when <b>leaving</b> the denser medium: beyond 41.8° from inside glass.</p>
+</div>
+<div class="card rise" style="--i:2">
+<p class="tag">Fresnel · Schlick</p>
+<p class="eq" style="font-size:28px; padding:16px 20px;">R ≈ R₀ + (1−R₀)(1−cos θ)⁵</p>
+<p>Glass reflects 4% head-on (R₀ = 0.04) and almost everything at grazing angles.</p>
+</div>
+</div>
+<p class="lede"><span class="hl">Game design link:</span> Fresnel is why a lake mirrors the mountains at the horizon but shows the riverbed at your feet, and why car paint glints at its edges. Artists tune it; physics sets it.</p>
+<aside>19:00–24:00. Draw Snell’s law with the two angles. Quick quiz: does a ray going from air into glass ever totally reflect? No: sin θ₂ = sin θ₁ / 1.5 is always less than 1. Only glass to air can exceed 1, at the critical angle asin(1/1.5) = 41.8°. (The course’s first edition had this backwards; lab 4.1 checks it.) Schlick is an approximation: inside glass it must use the transmitted angle, which lab 4.3 shows matters near the critical angle. Ask students to look at a window at night from a shallow angle.</aside>
+</section>

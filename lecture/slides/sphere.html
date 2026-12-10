@@ -1,0 +1,35 @@
+<section id="sphere">
+<div class="head">
+<p class="eyebrow">Part 2 · Maths</p>
+<h2>Hitting a sphere is a quadratic</h2>
+</div>
+<div class="two" style="grid-template-columns: 1fr 640px; gap:80px;">
+<div class="col" style="gap:20px;">
+<p>A point is on the sphere when |P − C|² = r². Substitute P = O + tD and write <b>oc</b> = O − C:</p>
+<p class="eq">a·t² + 2b·t + c = 0</p>
+<p class="small">a = D·D &#160;·&#160; b = oc·D &#160;·&#160; c = oc·oc − r²</p>
+<p class="eq">t = (−b ± √(b² − ac)) / a</p>
+<p>Discriminant &lt; 0: miss. Otherwise take the smallest root inside [<i>t</i>min, <i>t</i>max]. Normal: <b>n</b> = (P − C)/r; the ray is <i>entering</i> when D·n &lt; 0.</p>
+</div>
+<div class="stage" style="width:640px; height:480px;">
+<svg width="640" height="480" viewBox="0 0 640 480" aria-label="Diagram: a ray from origin O crosses a circle of centre C and radius r, entering at t1 and leaving at t2; the outward normal at the entry point points back toward the ray">
+<circle cx="380" cy="250" r="150" fill="#E3EEF7" stroke="#2A6FA8" stroke-width="4"/>
+<line x1="380" y1="250" x2="380" y2="100" stroke="#2A6FA8" stroke-width="3" stroke-dasharray="8 8"/>
+<line x1="30" y1="330" x2="620" y2="190" stroke="#B86A0B" stroke-width="5"/>
+<line x1="233" y1="282" x2="160" y2="297" stroke="#10151F" stroke-width="4"/>
+<polygon points="150,299 166,288 168,304" fill="#10151F"/>
+<circle cx="30" cy="330" r="10" fill="#10151F"/>
+<circle cx="233" cy="282" r="10" fill="#B86A0B"/>
+<circle cx="525" cy="213" r="10" fill="#B86A0B"/>
+<circle cx="380" cy="250" r="7" fill="#2A6FA8"/>
+</svg>
+<p class="lbl" style="left:16px; top:350px; width:60px;">O</p>
+<p class="lbl amber" style="left:196px; top:220px; width:60px;">t₁</p>
+<p class="lbl amber" style="left:520px; top:240px; width:60px;">t₂</p>
+<p class="lbl sky" style="left:392px; top:256px; width:60px;">C</p>
+<p class="lbl sky" style="left:392px; top:150px; width:60px;">r</p>
+<p class="lbl" style="left:120px; top:306px; width:60px;">n</p>
+</div>
+</div>
+<aside>11:00–16:00. Derive it on the board, slowly: expand (tD + oc)·(tD + oc) = r², collect powers of t. The factor 2 in “2b” is the “half-b” trick from the code: it saves a multiply and a divide. Ask: what does a zero discriminant mean geometrically? (The ray grazes the sphere.) What if both roots are negative? (The sphere is behind the ray.) What if t1 is negative and t2 positive? (The origin is inside the sphere: glass!) That last case is why we keep the face test D·n &lt; 0.</aside>
+</section>

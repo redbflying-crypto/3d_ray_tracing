@@ -1,0 +1,121 @@
+/* Palette: ink #10151F · paper #F5F3EE · amber #F2A23A · sky #2A6FA8 (on light) / #7FB8E6 (on dark)
+   Type scale: 112 / 64 / 40 / 30 / 24 */
+
+body { font-family: 'Inter', Arial, sans-serif; color: #3D4657; }
+
+section {
+  box-sizing: border-box;
+  padding: 128px;
+  background: #F5F3EE;
+  color: #3D4657;
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+section.dark { background: #10151F; color: #C3CCD8; }
+section.amber { background: #F2A23A; color: #10151F; }
+
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: #10151F; margin: 0; }
+section.dark h1, section.dark h2, section.dark h3 { color: #F5F3EE; }
+h1 { font-size: 112px; font-weight: 700; line-height: 1.02; letter-spacing: -2px; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; }
+h3 { font-size: 40px; font-weight: 600; line-height: 1.15; }
+p { font-size: 30px; line-height: 1.45; margin: 0; }
+li { font-size: 30px; line-height: 1.45; }
+ul, ol { margin: 0; padding-left: 40px; }
+ol.spaced li { margin-top: 0px; margin-bottom: 32px; }
+
+.head { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #2A6FA8; }
+section.dark .eyebrow { color: #F2A23A; }
+.lede { font-size: 30px; color: #3D4657; max-width: 1500px; }
+section.dark .lede { color: #C3CCD8; }
+.small { font-size: 24px; line-height: 1.4; color: #5B6474; }
+section.dark .small { color: #9AA6B6; }
+.hl { color: #2A6FA8; font-weight: 600; }
+section.dark .hl { color: #F2A23A; }
+
+/* layouts */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+.two-wide { display: grid; grid-template-columns: 3fr 2fr; gap: 64px; align-items: start; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; align-items: start; }
+.row { display: flex; flex-direction: row; gap: 40px; align-items: center; }
+.col { display: flex; flex-direction: column; gap: 24px; }
+.spacer { flex: 1; }
+
+.card {
+  box-sizing: border-box;
+  background: #FFFDF8;
+  border: 2px solid #E2DDD1;
+  border-radius: 20px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+section.dark .card { background: #1B2230; border-color: #2C3546; }
+.card .tag { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #2A6FA8; }
+section.dark .card .tag { color: #F2A23A; }
+
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 112px; font-weight: 700; line-height: 1; color: #10151F; }
+section.dark .big { color: #F2A23A; }
+.big-label { font-size: 24px; line-height: 1.35; color: #5B6474; }
+section.dark .big-label { color: #9AA6B6; }
+
+/* maths */
+.eq {
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  font-size: 40px;
+  font-weight: 500;
+  color: #10151F;
+  background: #ECE8DE;
+  border-radius: 16px;
+  padding: 24px 36px;
+}
+section.dark .eq { background: #1B2230; color: #F5F3EE; }
+
+/* code */
+pre.code {
+  font-family: 'Roboto Mono', 'Courier New', monospace;
+  font-size: 24px;
+  line-height: 1.35;
+  background: #161C28;
+  color: #E6EAF0;
+  border-radius: 16px;
+  padding: 32px 40px;
+  margin: 0;
+}
+.code-note { font-size: 24px; line-height: 1.4; color: #5B6474; }
+
+/* tables */
+table { font-size: 26px; color: #3D4657; width: 100%; }
+section.dark table { color: #C3CCD8; }
+tr.good { background: #E3EEF7; }
+tr.bad { background: #FBE6CF; }
+
+/* figures */
+img.fig { border-radius: 16px; object-fit: contain; }
+img.photo { border-radius: 16px; object-fit: cover; }
+.caption { font-size: 24px; line-height: 1.35; color: #5B6474; }
+section.dark .caption { color: #9AA6B6; }
+
+/* pinned labels over drawings */
+.stage { position: relative; }
+.lbl { position: absolute; font-size: 24px; line-height: 1.2; color: #10151F; font-weight: 600; }
+section.dark .lbl { color: #F5F3EE; }
+.lbl.amber { color: #B86A0B; }
+section.dark .lbl.amber { color: #F2A23A; }
+.lbl.sky { color: #2A6FA8; }
+section.dark .lbl.sky { color: #7FB8E6; }
+
+/* motion: content arrives, staged */
+.rise { animation: rise 600ms ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
+.fade { animation: fade 700ms ease-out both; animation-delay: calc(var(--i, 0) * 150ms); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* click-paced reveal */
+.fragment { opacity: 0; transition: opacity 400ms ease-out; }
+.fragment.visible { opacity: 1; }

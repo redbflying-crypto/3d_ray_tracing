@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+
+# CUDA / MSVC build output
+*.exe
+*.obj
+*.exp
+*.lib
+*.pdb
+*.ppm
+build/
+
+# Local Claude Code settings
+.claude/settings.local.json

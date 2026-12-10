@@ -1,0 +1,21 @@
+<section id="precision">
+<div class="head">
+<p class="eyebrow">Part 2 · Maths meets hardware</p>
+<h2>Floating point bites at game scale</h2>
+</div>
+<div class="two">
+<div class="card rise" style="--i:0">
+<p class="tag">Cancellation</p>
+<p class="big">44%</p>
+<p>of the radius: float32 hit-point error of the textbook formula for a small sphere 10,000 units away. A stable rewrite: <b>0.1%</b>.</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Self-intersection (“acne”)</p>
+<p class="big">20% → 0.4%</p>
+<p>of bounce rays re-hit their own surface on the 1,000-unit ground: <i>t</i>min = 0 vs <i>t</i>min = 0.001.</p>
+</div>
+</div>
+<p class="lede"><span class="hl">Game design link:</span> open worlds are kilometres wide, and GPUs compute in float32. Engines keep coordinates small near the camera (“floating origin”) and offset bounce rays along the normal.</p>
+<p class="small">Measured in Lab 2.2 and 2.3. References: Haines et al. and Wächter &amp; Binder, <i>Ray Tracing Gems I</i>, chapters 7 and 6.</p>
+<aside>16:00–19:00. float32 has 24 bits of mantissa: about 7 decimal digits. At 10,000 units the spacing between representable numbers is about 0.001, and squaring makes it worse: b² is about 10⁸ with a spacing of 8. The lesson for game designers: big worlds need care, which is why engines such as Unity and Unreal offer origin shifting or large-world coordinates. Ask the class to run lab2_ray_sphere.py tonight and look at the table that grows with distance.</aside>
+</section>

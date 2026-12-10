@@ -1,0 +1,33 @@
+<section id="code-intersect">
+<div class="head">
+<p class="eyebrow">Part 3 · rtlab.py</p>
+<h2>The quadratic, for a million rays at once</h2>
+</div>
+<div class="two-wide" style="grid-template-columns: 1200px 1fr;">
+<pre class="code">def hit_sphere_roots(o, d, c, r):      # o, d: (n, 3) arrays
+    oc = o - c
+    a  = dot(d, d)
+    hb = dot(oc, d)                   # "half b"
+    cc = dot(oc, oc) - r * r
+    disc = hb * hb - a * cc
+    sq = np.sqrt(np.maximum(disc, 0))
+    return disc, (-hb - sq) / a, (-hb + sq) / a
+def intersect_brute(scene, o, d, tmin=1e-3):
+    best_t = np.full(len(o), np.inf)
+    best_i = np.full(len(o), -1)
+    for i in range(len(scene)):       # loop over spheres, not rays
+        disc, t1, t2 = hit_sphere_roots(o, d, C[i], R[i])
+        root = np.where((t1 &gt;= tmin) &amp; (t1 &lt;= best_t), t1, t2)
+        ok = (disc &gt;= 0) &amp; (root &gt;= tmin) &amp; (root &lt;= best_t)
+        best_t = np.where(ok, root, best_t)
+        best_i = np.where(ok, i, best_i)
+    return best_t, best_i</pre>
+<div class="col" style="gap:28px;">
+<p><b>No branches.</b> <span class="hl">np.where</span> picks per ray, the way a GPU masks lanes.</p>
+<p><b>best_t shrinks.</b> Each closer hit narrows [<i>t</i>min, <i>t</i>max] for the next sphere.</p>
+<p><b>tmin = 0.001</b> is the acne fix from the precision slide.</p>
+<p class="code-note">C, R: scene.center, scene.radius. Brute force: every ray tests every sphere. 477 spheres × 3 bounces = slow. Part 4 fixes that.</p>
+</div>
+</div>
+<aside>38:00–42:00. Read the code with the class, line by line, and map each line back to the board derivation: a, half-b, c, discriminant. Ask: why loop over spheres and not over rays? Because the number of spheres is small and the number of rays is huge, so each NumPy call does a lot of work. Ask: what happens to a ray inside a glass sphere? t1 is negative, so np.where falls back to t2, the exit point. That is the inside case from the sphere slide.</aside>
+</section>

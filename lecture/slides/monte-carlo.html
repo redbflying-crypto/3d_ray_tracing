@@ -1,0 +1,23 @@
+<section id="monte-carlo">
+<div class="head">
+<p class="eyebrow">Part 2 · Maths</p>
+<h2>Monte Carlo: average random paths</h2>
+</div>
+<p class="eq" style="text-align:center;">∫ g(ω) dω ≈ (1/N) · Σ g(ωₖ) / p(ωₖ)&#160;&#160;&#160; with ωₖ drawn from p</p>
+<div class="three">
+<div class="card rise" style="--i:0">
+<p class="tag">Unbiased</p>
+<p>For any p that is non-zero where g is, the expected value of the estimate is exactly the integral. More samples only reduce the noise.</p>
+</div>
+<div class="card rise" style="--i:1">
+<p class="tag">Cosine sampling</p>
+<p>Pick p = cos θ / π for a matte surface with fr = ρ/π. Then fr · cos θ / p = <b>ρ</b>: each bounce just multiplies the path’s throughput by the albedo.</p>
+</div>
+<div class="card rise" style="--i:2">
+<p class="tag">Russian roulette</p>
+<p>Continue a path with probability q, divide survivors by q. Paths end early, yet the expectation stays exact — no bounce limit bias.</p>
+</div>
+</div>
+<p class="small">“n + random unit vector” gives exactly p = cos θ / π (proof and test in Lab 3.1). Russian roulette vs a 16-bounce cap: Lab 3.3b.</p>
+<aside>28:00–32:00. Intuition first: to estimate the average height of students, measure a random sample. Same here: to estimate the integral over all directions, sample random directions and average. Dividing by p corrects for sampling some directions more often than others. The beautiful cancellation: if you sample directions in proportion to cos θ, the cosine and the π cancel and a diffuse bounce becomes a single multiply. This is the line throughput *= albedo you will see in the code. Russian roulette: ask the class to verify on paper that E[X/q · 1(survive)] = X.</aside>
+</section>

@@ -1,0 +1,39 @@
+<section id="convergence">
+<div class="head">
+<p class="eyebrow">Part 2 · Measured</p>
+<h2>Noise falls as 1/√N, and that is slow</h2>
+</div>
+<div class="row" style="align-items:start; gap:64px;">
+<div class="stage" style="width:900px; height:560px;">
+<svg width="900" height="520" viewBox="0 0 900 520" aria-label="Log-log chart of the standard deviation of one pixel's estimate against samples per pixel, from 0.0585 at 1 sample to 0.0025 at 512 samples. The measured points follow a dashed reference line of slope minus one half.">
+<line x1="80" y1="70" x2="870" y2="70" stroke="#E2DDD1" stroke-width="2"/>
+<line x1="80" y1="190" x2="870" y2="190" stroke="#E2DDD1" stroke-width="2"/>
+<line x1="80" y1="280" x2="870" y2="280" stroke="#E2DDD1" stroke-width="2"/>
+<line x1="80" y1="370" x2="870" y2="370" stroke="#E2DDD1" stroke-width="2"/>
+<line x1="80" y1="470" x2="870" y2="470" stroke="#5B6474" stroke-width="2"/>
+<line x1="80" y1="40" x2="80" y2="470" stroke="#5B6474" stroke-width="2"/>
+<line x1="80" y1="50" x2="860" y2="456" stroke="#B86A0B" stroke-width="3" stroke-dasharray="10 8"/>
+<polyline points="80,50 167,95 253,140 340,186 427,232 513,277 600,323 687,368 773,417 860,461" fill="none" stroke="#2A6FA8" stroke-width="4"/>
+<circle cx="80" cy="50" r="8" fill="#2A6FA8"/><circle cx="167" cy="95" r="8" fill="#2A6FA8"/><circle cx="253" cy="140" r="8" fill="#2A6FA8"/><circle cx="340" cy="186" r="8" fill="#2A6FA8"/><circle cx="427" cy="232" r="8" fill="#2A6FA8"/><circle cx="513" cy="277" r="8" fill="#2A6FA8"/><circle cx="600" cy="323" r="8" fill="#2A6FA8"/><circle cx="687" cy="368" r="8" fill="#2A6FA8"/><circle cx="773" cy="417" r="8" fill="#2A6FA8"/><circle cx="860" cy="461" r="8" fill="#2A6FA8"/>
+</svg>
+<p class="lbl" style="left:0px; top:56px; width:70px; text-align:right; font-weight:400;">0.05</p>
+<p class="lbl" style="left:0px; top:176px; width:70px; text-align:right; font-weight:400;">0.02</p>
+<p class="lbl" style="left:0px; top:266px; width:70px; text-align:right; font-weight:400;">0.01</p>
+<p class="lbl" style="left:0px; top:356px; width:70px; text-align:right; font-weight:400;">0.005</p>
+<p class="lbl" style="left:60px; top:482px; width:40px; text-align:center; font-weight:400;">1</p>
+<p class="lbl" style="left:233px; top:482px; width:40px; text-align:center; font-weight:400;">4</p>
+<p class="lbl" style="left:407px; top:482px; width:40px; text-align:center; font-weight:400;">16</p>
+<p class="lbl" style="left:580px; top:482px; width:40px; text-align:center; font-weight:400;">64</p>
+<p class="lbl" style="left:743px; top:482px; width:60px; text-align:center; font-weight:400;">256</p>
+<p class="lbl" style="left:300px; top:524px; width:400px; text-align:center; font-weight:400;">samples per pixel (log scale)</p>
+<p class="lbl sky" style="left:500px; top:200px; width:300px;">measured std</p>
+<p class="lbl amber" style="left:150px; top:300px; width:260px;">slope −½ reference</p>
+</div>
+<div class="col" style="width:640px; gap:32px;">
+<div><p class="big">−0.51</p><p class="big-label">fitted log-log slope of the standard deviation (the noise you see): 1/√N</p></div>
+<div><p class="big">−1.02</p><p class="big-label">fitted slope of the variance: 1/N, not 1/√N</p></div>
+<p>Half the noise costs <b>4×</b> the samples; 10× less costs 100×. That is why games render ~1 sample per pixel and <span class="hl">denoise</span>.</p>
+</div>
+</div>
+<aside>32:00–35:00. These are real measurements from lab 3.2 (seed 0, 32,768 paths): one pixel on the red sphere, estimated thousands of times at each sample count. The blue points follow the dashed slope of minus one half. Common mistake (the course’s first edition made it): saying the variance falls as 1/√N. The variance falls as 1/N; its square root, the noise you see, falls as 1/√N. Practical consequence for games: brute-force sampling cannot reach clean images in 16 ms, so real-time path tracing relies on sample reuse (ReSTIR) and denoising.</aside>
+</section>

@@ -1,0 +1,61 @@
+
+==============================================================================
+5.1  Three BVHs over the capstone scene
+==============================================================================
+  course  :  255 nodes | root split axis y | ground sphere's leaf at depth  7 | SAH cost    10.0
+  centroid:  255 nodes | root split axis y | ground sphere's leaf at depth  7 | SAH cost    10.0
+  sah     :  305 nodes | root split axis y | ground sphere's leaf at depth  1 | SAH cost     2.0
+
+  Root box of the course BVH: extent [2000. 2002. 2000.] — the r=1000 ground sphere
+  makes Y the 'longest axis'. Nearly every small sphere has center y = 0.2, so
+  nth_element splits a pile of TIES: each child gets an arbitrary half of the
+  field, and both children's boxes still cover the whole field.
+    root.left  box extent [2000.  2000.4 2000. ]
+    root.right box extent [21.6  2.  22. ]
+  [PASS] the course's builder splits the root along Y
+  [PASS] binned SAH builds a tree with less than half the expected traversal cost
+
+  ray sample: 5184 camera rays, 4303 first-bounce rays
+
+==============================================================================
+5.2  Correctness: BVH hit == brute-force hit, ray by ray
+==============================================================================
+  [PASS] course  : 3000 rays, 0 mismatches
+  [PASS] centroid: 3000 rays, 0 mismatches
+  [PASS] sah     : 3000 rays, 0 mismatches
+
+==============================================================================
+5.3  Measured cost per ray (brute force = 477 sphere tests)
+==============================================================================
+  builder  | order      | camera rays: boxes spheres  speed-up | bounce rays: boxes spheres  speed-up
+  course   | course     |        38.5    10.0      9.8x |        41.1     9.8      9.4x
+  course   | near-first |        38.5    10.0      9.8x |        40.9     9.6      9.4x
+  centroid | course     |        38.5    12.5      9.4x |        41.1    12.5      8.9x
+  centroid | near-first |        38.5    12.5      9.4x |        40.9    12.4      9.0x
+  sah      | course     |        17.6     4.1     22.0x |        19.0     4.3     20.5x
+  sah      | near-first |        17.6     4.0     22.0x |        18.8     4.1     20.8x
+  [PASS] the course's BVH tests 39 boxes per camera ray, not the '~7' of lesson 5 §5.4 (its 10-20 sphere tests do hold)
+  [PASS] overall work drops ~10x, not '~30x'
+  [PASS] SAH + near-first traversal more than doubles the course's speed-up
+  Speed-up here = (brute-force sphere tests) / (boxes + spheres tested): a
+  test-count model that treats a box test and a sphere test as equal cost.
+  Time it on the GPU with 05_bvh.exe to calibrate the model — divergence and
+  memory latency make the real ratio smaller than the count ratio.
+
+==============================================================================
+5.4  Take the ground out of the tree (treat it like a plane)
+==============================================================================
+  course   without ground:  22.2 boxes +   5.8 spheres per camera ray
+  sah      without ground:  15.7 boxes +   4.7 spheres per camera ray
+  [PASS] removing ONE sphere cuts the median-split BVH's work from 48 to 28 tests/ray
+  Lesson: one huge primitive among small ones wrecks object-median splits —
+  choosing the axis from centroid bounds (5.1) does not help here; SAH does.
+  Real engines keep ground planes / terrain in their own BLAS (lesson 6's TLAS).
+
+==============================================================================
+5.5  Heat map: boxes tested per camera ray (exercise 1 of lesson 5)
+==============================================================================
+  course  : mean   38.2, max   67 boxes per pixel
+  -> wrote labs\out\lab5_heatmap_course.png
+  sah     : mean   17.5, max   45 boxes per pixel
+  -> wrote labs\out\lab5_heatmap_sah.png

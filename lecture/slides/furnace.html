@@ -1,0 +1,24 @@
+<section id="furnace">
+<div class="head">
+<p class="eyebrow">Part 3 · Testing a renderer</p>
+<h2>Test against scenes whose answer you know</h2>
+</div>
+<div class="two-wide" style="grid-template-columns: 1fr 620px;">
+<div class="col" style="gap:24px;">
+<p>Put the camera inside a closed grey room that glows with E = 1. Every bounce adds ρ<i>k</i>·E, so the exact pixel value is <b>E / (1 − ρ)</b>.</p>
+<table>
+<tr><th style="width:16%">Albedo ρ</th><th style="width:16%">Exact</th><th style="width:34%">16-bounce cap</th><th style="width:34%">Russian roulette</th></tr>
+<tr><td>0.50</td><td>2.00</td><td>2.000 (−0.0%)</td><td>1.999 ± 0.004</td></tr>
+<tr><td>0.80</td><td>5.00</td><td>4.859 (−2.8%)</td><td>4.999 ± 0.018</td></tr>
+<tr class="bad"><td>0.90</td><td>10.00</td><td>8.147 (−18.5%, too dark)</td><td>9.994 ± 0.041</td></tr>
+<tr class="bad"><td>0.95</td><td>20.00</td><td>11.197 (−44.0%, too dark)</td><td>20.058 ± 0.087</td></tr>
+</table>
+</div>
+<div class="card">
+<p class="tag">Why game artists care</p>
+<p>The cap loses ρ<i>B</i> of the light. Dark scenes hide it. <b>Snow, white interiors and clouds</b> do not: they go grey, and an artist “fixes” it by cranking lights.</p>
+<p>A furnace test catches it in seconds.</p>
+</div>
+</div>
+<aside>50:00–53:00. This is the slide about engineering discipline. A picture that “looks right” proves nothing; a scene whose answer you can compute on paper proves a lot. Lab 3.3a: a grey sphere under a uniform white sky must look exactly its albedo, 0.8; ours gives 0.8000. Lab 3.3b: inside a glowing room the answer is a geometric series. The course’s first edition said the tail of bounces “contributes almost nothing”; the table shows that is true for dark scenes only. Russian roulette gives the right answer with about as many segments per path as the cap would at high albedo, and far fewer at low albedo.</aside>
+</section>
